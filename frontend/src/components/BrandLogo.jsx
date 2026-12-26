@@ -9,7 +9,7 @@ export default function BrandLogo({
   return (
     <div className={`flex min-w-0 items-center gap-3 ${className}`}>
       <img
-        src="/brand-mark.svg"
+        src="/logo.png"
         alt="شعار تحدي توب 10"
         width={size}
         height={size}
