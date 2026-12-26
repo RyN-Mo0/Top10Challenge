@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Top 10 Challenge</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3cf9d"/>
+      <stop offset="1" stop-color="#a98a58"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4ead7"/>
+      <stop offset="1" stop-color="#d9c7a6"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="#292430"/>
+  <rect x="6" y="6" width="116" height="116" rx="25" fill="none" stroke="url(#gold)" stroke-width="2.5"/>
+  <path d="M42 35 49 22l15 11 15-11 7 13-9 11H51z" fill="url(#gold)" opacity=".96"/>
+  <circle cx="49" cy="22" r="3.5" fill="#f4ead7"/>
+  <circle cx="79" cy="22" r="3.5" fill="#f4ead7"/>
+  <path d="M34 49h60" stroke="#a98a58" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>
+  <text x="64" y="91" text-anchor="middle" font-family="Alexandria, Arial, sans-serif" font-size="47" font-weight="900" letter-spacing="-3" fill="url(#paper)">10</text>
+  <path d="M43 101h42" stroke="#8da396" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="34" cy="101" r="2" fill="#c58e81"/>
+  <circle cx="94" cy="101" r="2" fill="#c58e81"/>
+</svg>

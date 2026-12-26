@@ -28,7 +28,7 @@ import {
 import BrandLogo from "./BrandLogo";
 
 const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
+  import.meta.env.VITE_API_BASE_URL || "https://top10challenge-api.onrender.com";
 
 // ======================================================
 // CATEGORY STYLES
@@ -324,16 +324,16 @@ export default function Categories({
     <section
       id="categories"
       dir="rtl"
-      className="relative min-h-[100dvh] overflow-y-auto bg-[#F8FAFC] px-5"
+      className="relative min-h-[100dvh] overflow-y-auto bg-transparent px-5"
     >
       {/* BACKGROUND */}
 
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -right-36 -top-40 h-[520px] w-[520px] rounded-full bg-indigo-200/45 blur-[90px]" />
+        <div className="absolute -right-36 -top-40 h-[520px] w-[520px] rounded-full bg-emerald-500/10 blur-[90px]" />
 
-        <div className="absolute -left-28 top-[28%] h-[430px] w-[430px] rounded-full bg-cyan-200/45 blur-[95px]" />
+        <div className="absolute -left-28 top-[28%] h-[430px] w-[430px] rounded-full bg-teal-500/10 blur-[95px]" />
 
-        <div className="absolute left-[42%] top-[58%] h-[340px] w-[340px] rounded-full bg-orange-200/20 blur-[90px]" />
+        <div className="absolute left-[42%] top-[58%] h-[340px] w-[340px] rounded-full bg-amber-500/10 blur-[90px]" />
       </div>
 
       <div className="relative mx-auto min-h-screen max-w-[1450px]">
@@ -348,7 +348,7 @@ export default function Categories({
             onClick={
               onBack
             }
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-5 py-2.5 text-sm font-bold text-slate-600 shadow-sm backdrop-blur transition hover:bg-white"
+            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/80 px-5 py-2.5 text-sm font-bold text-zinc-300 shadow-sm backdrop-blur transition hover:bg-zinc-900/80"
           >
             <ArrowRight
               size={17}
@@ -363,11 +363,11 @@ export default function Categories({
 
         <div className="pt-5 text-center">
 
-          <h1 className="text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
+          <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl">
             اختر 3 فئات
           </h1>
 
-          <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-500">
+          <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-zinc-400">
             اختر ثلاث فئات مجانية لبدء التحدي.
             كل فئة تحتوي على تحديين،
             والفريق المتفوق يحصل على البونص.
@@ -375,7 +375,7 @@ export default function Categories({
 
           {/* COUNTER */}
 
-          <div className="mx-auto mt-5 flex w-fit items-center gap-3 rounded-full border border-slate-200 bg-white/90 px-5 py-3 shadow-sm backdrop-blur">
+          <div className="mx-auto mt-5 flex w-fit items-center gap-3 rounded-full border border-white/10 bg-zinc-900/80 px-5 py-3 shadow-sm backdrop-blur">
 
             <div className="flex gap-2">
 
@@ -388,8 +388,8 @@ export default function Categories({
                     className={`h-2.5 w-8 rounded-full transition ${
                       index <
                       selected.length
-                        ? "bg-gradient-to-l from-orange-500 to-amber-400"
-                        : "bg-slate-200"
+                        ? "bg-gradient-to-l from-amber-500 to-amber-300"
+                        : "bg-white/10"
                     }`}
                   />
                 )
@@ -397,7 +397,7 @@ export default function Categories({
 
             </div>
 
-            <span className="font-black text-slate-700">
+            <span className="font-black text-zinc-200">
               {
                 selected.length
               }
@@ -438,7 +438,7 @@ export default function Categories({
                   y:
                     -5,
                 }}
-                className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-slate-900 px-5 py-2.5 text-sm font-black text-white shadow-xl"
+                className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border border-white/10 bg-zinc-800 px-5 py-2.5 text-sm font-black text-white shadow-xl"
               >
                 <Lock
                   size={
@@ -459,7 +459,7 @@ export default function Categories({
 
         {loading && (
           <div className="flex min-h-[400px] items-center justify-center">
-            <p className="text-lg font-black text-slate-500">
+            <p className="text-lg font-black text-zinc-400">
               جاري تحميل الفئات...
             </p>
           </div>
@@ -471,9 +471,9 @@ export default function Categories({
           error && (
             <div className="flex min-h-[400px] items-center justify-center">
 
-              <div className="rounded-3xl border border-red-200 bg-red-50 px-8 py-6 text-center shadow-sm">
+              <div className="rounded-3xl border border-red-500/25 bg-red-500/10 px-8 py-6 text-center shadow-sm">
 
-                <p className="font-black text-red-600">
+                <p className="font-black text-red-400">
                   {error}
                 </p>
 
@@ -594,10 +594,10 @@ export default function Categories({
                       className={`group relative flex min-h-[280px] flex-col overflow-hidden rounded-[30px] border p-6 text-right transition-all duration-300
                         ${
                           isLocked
-                            ? "cursor-not-allowed border-slate-200 bg-white/70 shadow-sm"
+                            ? "cursor-not-allowed border-white/10 bg-zinc-900/80 shadow-sm"
                             : isSelected
-                            ? "border-orange-300 bg-orange-50/80 shadow-[0_18px_45px_rgba(249,115,22,0.16)]"
-                            : "border-orange-100/70 bg-white/95 shadow-[0_10px_30px_rgba(249,115,22,0.08)] hover:border-orange-200 hover:shadow-[0_20px_45px_rgba(249,115,22,0.14)]"
+                            ? "border-amber-400/60 bg-amber-500/10 shadow-[0_18px_45px_rgba(245,158,11,0.16)]"
+                            : "border-amber-500/25 bg-zinc-900/80 shadow-[0_10px_30px_rgba(245,158,11,0.08)] hover:border-amber-500/25 hover:shadow-[0_20px_45px_rgba(245,158,11,0.14)]"
                         }
 
                         ${
@@ -614,21 +614,21 @@ export default function Categories({
                       <div
                         className={`absolute inset-x-0 top-0 h-1 ${
                           isLocked
-                            ? "bg-gradient-to-l from-slate-400 via-slate-300 to-slate-200"
-                            : "bg-gradient-to-l from-orange-500 via-amber-400 to-orange-200"
+                            ? "bg-gradient-to-l from-zinc-600 via-zinc-700 to-zinc-800"
+                            : "bg-gradient-to-l from-amber-500 via-amber-300 to-amber-500/25"
                         }`}
                       />
 
                       {/* LOCKED OVERLAY */}
 
                       {isLocked && (
-                        <div className="pointer-events-none absolute inset-0 bg-slate-100/25 backdrop-grayscale-[20%]" />
+                        <div className="pointer-events-none absolute inset-0 bg-white/10 backdrop-grayscale-[20%]" />
                       )}
 
                       {/* LOCK BADGE */}
 
                       {isLocked && (
-                        <div className="absolute left-5 top-5 z-10 flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-black text-slate-500 shadow-sm">
+                        <div className="absolute left-5 top-5 z-10 flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/80 px-3 py-1.5 text-xs font-black text-zinc-400 shadow-sm">
 
                           <Lock
                             size={
@@ -660,7 +660,7 @@ export default function Categories({
                               scale:
                                 0,
                             }}
-                            className="absolute left-5 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-l from-orange-500 to-amber-400 text-white shadow-lg shadow-orange-200"
+                            className="absolute left-5 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-l from-amber-500 to-amber-300 text-zinc-950 shadow-lg shadow-black/40"
                           >
                             <Check
                               size={
@@ -679,8 +679,8 @@ export default function Categories({
                       <div
                         className={`relative flex h-16 w-16 items-center justify-center rounded-2xl border shadow-sm ${
                           isLocked
-                            ? "border-slate-200 bg-slate-100 text-slate-400"
-                            : "border-orange-100 bg-gradient-to-br from-orange-50 to-amber-50 text-orange-500"
+                            ? "border-white/10 bg-white/10 text-zinc-400"
+                            : "border-amber-500/25 bg-gradient-to-br from-amber-500/10 to-amber-500/10 text-amber-400"
                         }`}
                       >
                         <Icon
@@ -690,7 +690,7 @@ export default function Categories({
                         />
 
                         {isLocked && (
-                          <div className="absolute -bottom-2 -left-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-slate-700 text-white shadow-md">
+                          <div className="absolute -bottom-2 -left-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white/10 bg-zinc-700 text-white shadow-md">
 
                             <Lock
                               size={
@@ -710,8 +710,8 @@ export default function Categories({
                       <h2
                         className={`relative mt-6 text-2xl font-black ${
                           isLocked
-                            ? "text-slate-600"
-                            : "text-slate-950"
+                            ? "text-zinc-300"
+                            : "text-white"
                         }`}
                       >
                         {
@@ -724,8 +724,8 @@ export default function Categories({
                       <p
                         className={`relative mt-3 text-sm leading-7 ${
                           isLocked
-                            ? "text-slate-400"
-                            : "text-slate-600"
+                            ? "text-zinc-400"
+                            : "text-zinc-300"
                         }`}
                       >
                         {
@@ -736,7 +736,7 @@ export default function Categories({
                       {/* QUESTION COUNT */}
 
                       {!isLocked && (
-                        <div className="relative mt-4 w-fit rounded-full border border-orange-100 bg-orange-50 px-3 py-1.5 text-xs font-extrabold text-orange-600">
+                        <div className="relative mt-4 w-fit rounded-full border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-xs font-extrabold text-amber-400">
                           {
                             category.questionCount
                           }{" "}
@@ -747,7 +747,7 @@ export default function Categories({
                       {/* LOCKED STATUS */}
 
                       {isLocked && (
-                        <div className="relative mt-4 flex w-fit items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-500">
+                        <div className="relative mt-4 flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-3 py-1.5 text-xs font-black text-zinc-400">
 
                           <Lock
                             size={
@@ -764,10 +764,10 @@ export default function Categories({
                       <div
                         className={`relative mt-auto flex items-center gap-2 pt-6 font-black transition ${
                           isLocked
-                            ? "text-slate-400"
+                            ? "text-zinc-400"
                             : isSelected
-                            ? "text-orange-600"
-                            : "text-slate-500 group-hover:text-orange-500"
+                            ? "text-amber-400"
+                            : "text-zinc-400 group-hover:text-amber-400"
                         }`}
                       >
 
@@ -868,16 +868,16 @@ export default function Categories({
           pointer-events-auto
           rounded-full
           border
-          border-white/70
+          border-white/10
           bg-gradient-to-l
-          from-orange-500
-          to-amber-400
+          from-amber-500
+          to-amber-300
           px-12
           py-4
           text-base
           font-black
           text-white
-          shadow-[0_20px_55px_rgba(249,115,22,0.35)]
+          shadow-[0_20px_55px_rgba(245,158,11,0.35)]
           backdrop-blur-xl
         "
       >

@@ -5,6 +5,8 @@ import Hero from "./components/Hero";
 import Categories from "./components/Categories";
 import GameSetupModal from "./components/GameSetupModal";
 import GameScreen from "./components/GameScreen";
+import Effects from "./fx/Effects";
+import PageTransition from "./fx/PageTransition";
 
 function App() {
   const [view, setView] = useState("home");
@@ -26,6 +28,9 @@ function App() {
 
   if (isGameStarted && gameSetup) {
     return (
+      <>
+      <Effects />
+      <PageTransition key="game">
       <GameScreen
         gameSetup={gameSetup}
         onExit={() => {
@@ -35,18 +40,27 @@ function App() {
           setView("home");
         }}
       />
+      </PageTransition>
+      </>
     );
   }
 
   return (
-    <main dir="rtl" className="min-h-screen overflow-x-hidden bg-[#F8FAFC] text-slate-900">
-      {view === "home" && <Hero onStart={() => setView("categories")} />}
+    <main dir="rtl" className="min-h-screen overflow-x-clip bg-transparent text-zinc-50">
+      <Effects />
+      {view === "home" && (
+        <PageTransition key="home">
+          <Hero onStart={() => { window.scrollTo(0, 0); setView("categories"); }} />
+        </PageTransition>
+      )}
 
       {view === "categories" && (
-        <Categories
-          onContinue={handleCategoriesReady}
-          onBack={() => setView("home")}
-        />
+        <PageTransition key="categories">
+          <Categories
+            onContinue={handleCategoriesReady}
+            onBack={() => setView("home")}
+          />
+        </PageTransition>
       )}
 
       <AnimatePresence>
