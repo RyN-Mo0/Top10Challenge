@@ -57,8 +57,8 @@ export default function Hero({ onStart }) {
       className="relative min-h-[100dvh] overflow-clip px-5"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -right-36 -top-40 h-[520px] w-[520px] rounded-full bg-[#8da596]/15 blur-[110px]" />
-        <div className="absolute -bottom-40 -left-28 h-[480px] w-[480px] rounded-full bg-[#c1a574]/10 blur-[110px]" />
+        <div className="absolute -right-36 -top-40 h-[520px] w-[520px] rounded-full bg-[#6e9ac5]/13 blur-[110px]" />
+        <div className="absolute -bottom-40 -left-28 h-[480px] w-[480px] rounded-full bg-[#8f8ebf]/10 blur-[110px]" />
         {NUMBERS.map(([number, top, left, depth]) => (
           <span key={number} className="parallax-num" style={{ top, left, "--d": depth }}>{number}</span>
         ))}
@@ -71,11 +71,11 @@ export default function Hero({ onStart }) {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowHowToPlay(true)}
-              className="rounded-full border border-[#bba77f]/25 bg-[#292430]/75 px-4 py-2.5 text-sm font-bold text-[#d7cdbb] shadow-sm backdrop-blur transition hover:border-[#c8b17d]/50 hover:text-[#e6d5ad] sm:px-5 sm:py-3"
+              className="rounded-full border border-[#bba77f]/25 bg-[#0b1a33]/80 px-4 py-2.5 text-sm font-bold text-[#c6d3e1] shadow-sm backdrop-blur transition hover:border-[#c8b17d]/50 hover:text-[#e6d5ad] sm:px-5 sm:py-3"
             >
               طريقة اللعب
             </button>
-            <span className="hidden rounded-full border border-[#8da596]/20 bg-[#8da596]/10 px-4 py-3 text-xs font-black text-[#aebfae] sm:block">
+            <span className="hidden rounded-full border border-[#7c9db8]/20 bg-[#7c9db8]/10 px-4 py-3 text-xs font-black text-[#a9c4d5] sm:block">
               فريقان على جهاز واحد
             </span>
           </div>
@@ -133,7 +133,7 @@ export default function Hero({ onStart }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
               onMouseDown={(event) => event.stopPropagation()}
-              className="relative max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-[34px] border border-[#bba77f]/20 bg-[#292430]/95 p-6 shadow-2xl sm:p-9"
+              className="relative max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-[34px] border border-[#bba77f]/20 bg-[#0a1931]/96 p-6 shadow-2xl sm:p-9"
             >
               <button
                 onClick={() => setShowHowToPlay(false)}
@@ -144,7 +144,7 @@ export default function Hero({ onStart }) {
               </button>
 
               <div className="text-center">
-                <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-[#8da596]/25 bg-[#8da596]/10 px-4 py-2 text-sm font-black text-[#b5c4b2]">
+                <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-[#7c9db8]/25 bg-[#7c9db8]/10 px-4 py-2 text-sm font-black text-[#a9c4d5]">
                   <Gamepad2 size={17} />
                   طريقة اللعب
                 </div>
@@ -207,13 +207,13 @@ export default function Hero({ onStart }) {
 
 function Feature({ icon: Icon, title, subtitle, tone }) {
   const styles = {
-    sage: "text-[#aabdac] border-[#8da596]/30",
+    sage: "text-[#a9c4d5] border-[#7c9db8]/30",
     gold: "text-[#d1b77f] border-[#c0a675]/30",
     rose: "text-[#c3978f] border-[#b8897e]/30",
   };
 
   return (
-    <div className={`flex items-center gap-3 rounded-[20px] border bg-[#292430]/70 px-4 py-4 text-right shadow-sm backdrop-blur ${styles[tone]}`}>
+    <div className={`flex items-center gap-3 rounded-[20px] border bg-[#0a1931]/78 px-4 py-4 text-right shadow-sm backdrop-blur ${styles[tone]}`}>
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-black/15 shadow-sm">
         <Icon size={19} />
       </div>

@@ -2,19 +2,21 @@ import { useEffect } from "react";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { burst, origin, ripple } from "./motion";
 
-// خلفية حية + شريط تقدم التمرير + تفاعل فوري مع كل ضغطة
+// خلفية ليلية ثابتة بنجوم هادئة، مع شريط تقدم وتفاعلات الضغط.
 export default function Effects() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 200, damping: 30 });
 
   useEffect(() => {
-    const down = (e) => {
-      origin.x = `${e.clientX}px`;
-      origin.y = `${e.clientY}px`;
-      const button = e.target.closest("button");
+    const down = (event) => {
+      origin.x = `${event.clientX}px`;
+      origin.y = `${event.clientY}px`;
+      const button = event.target.closest("button");
       if (!button || button.disabled) return;
-      ripple(e.clientX, e.clientY);
-      if (button.matches("[class*='bg-gradient'], .neon-cta")) burst(e.clientX, e.clientY);
+      ripple(event.clientX, event.clientY);
+      if (button.matches("[class*='bg-gradient'], .neon-cta")) {
+        burst(event.clientX, event.clientY);
+      }
     };
     const key = () => {
       origin.x = "50%";
@@ -30,8 +32,10 @@ export default function Effects() {
 
   return (
     <>
-      <div aria-hidden="true" className="aurora">
-        <i /><i /><i />
+      <div aria-hidden="true" className="space-backdrop">
+        <div className="space-stars space-stars--far" />
+        <div className="space-stars space-stars--near" />
+        <div className="space-nebula" />
       </div>
       <motion.div aria-hidden="true" className="progress-bar" style={{ scaleX }} />
     </>

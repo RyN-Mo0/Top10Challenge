@@ -15,16 +15,16 @@ export default function BrandLogo({
         height={size}
         loading="eager"
         decoding="async"
-        className="shrink-0 rounded-[18px] border border-[#bca577]/35 bg-[#292430] object-cover shadow-[0_8px_22px_rgba(0,0,0,.28)]"
+        className="brand-mark shrink-0 rounded-[18px] object-cover"
       />
 
       {showText && (
         <div className="min-w-0">
-          <p className={`${titleClassName} whitespace-nowrap font-black text-[#f1e8d8]`}>
+          <p className={`${titleClassName} whitespace-nowrap font-black text-[#f0eadb]`}>
             تحدي توب 10
           </p>
           {showSubtitle && (
-            <p className={`${subtitleClassName} mt-0.5 whitespace-nowrap font-semibold tracking-[0.08em] text-[#b9ad9c]`}>
+            <p className={`${subtitleClassName} mt-0.5 whitespace-nowrap font-semibold tracking-[0.10em] text-[#93a8c1]`}>
               TOP 10 CHALLENGE
             </p>
           )}

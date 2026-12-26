@@ -402,6 +402,127 @@ app.get(
   }
 );
 
+
+// ======================================================
+// QUICK QUESTION (INDEPENDENT FROM GAME QUESTION BANK)
+// ======================================================
+
+app.get(
+  "/api/quick-question",
+  async (req, res) => {
+    try {
+      const { data, error } = await supabase
+        .from("quick_questions")
+        .select("id,question")
+        .eq("is_active", true);
+
+      if (error) throw error;
+
+      const availableQuestions = data || [];
+      if (availableQuestions.length === 0) {
+        return res.status(404).json({
+          ok: false,
+          error: "لا توجد أسئلة سريعة مفعّلة في جدول quick_questions.",
+        });
+      }
+
+      // Avoid showing the same question twice in a row to this browser.
+      const excludedId = String(req.query.exclude || "");
+      const alternatives = excludedId
+        ? availableQuestions.filter((item) => String(item.id) !== excludedId)
+        : availableQuestions;
+      const selectionPool = alternatives.length > 0 ? alternatives : availableQuestions;
+      const selected = selectionPool[
+        Math.floor(Math.random() * selectionPool.length)
+      ];
+
+      res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+      res.set("Pragma", "no-cache");
+      res.set("Expires", "0");
+
+      return res.json({
+        id: selected.id,
+        question: selected.question,
+      });
+    } catch (error) {
+      console.error("GET /api/quick-question:", error);
+      return res.status(500).json({
+        ok: false,
+        error: "تعذر تحميل السؤال السريع. تأكد من إنشاء جدول quick_questions في Supabase.",
+      });
+    }
+  }
+);
+
+app.post(
+  "/api/quick-question/check",
+  async (req, res) => {
+    try {
+      const { questionId, answer } = req.body || {};
+
+      if (!questionId || typeof answer !== "string" || !answer.trim()) {
+        return res.status(400).json({
+          ok: false,
+          error: "اكتب إجابتك أولًا.",
+        });
+      }
+
+      const { data: question, error } = await supabase
+        .from("quick_questions")
+        .select("id,question,answer,aliases,hint,explanation")
+        .eq("id", questionId)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!question) {
+        return res.status(404).json({
+          ok: false,
+          error: "السؤال السريع غير موجود أو تم إيقافه.",
+        });
+      }
+
+      const aliases = Array.isArray(question.aliases)
+        ? question.aliases
+        : String(question.aliases || "")
+            .split("|")
+            .map((item) => item.trim())
+            .filter(Boolean);
+
+      const matched = findSmartAnswer(answer, [
+        {
+          questionId: question.id,
+          rank: 1,
+          answer: question.answer,
+          aliases,
+          description: question.explanation || "",
+        },
+      ]);
+
+      if (!matched) {
+        return res.json({
+          ok: true,
+          correct: false,
+          hint: question.hint || "فكّر فيها مرة ثانية، وحاول بصياغة مختلفة.",
+        });
+      }
+
+      return res.json({
+        ok: true,
+        correct: true,
+        answer: matched.answer,
+        explanation: question.explanation || "",
+      });
+    } catch (error) {
+      console.error("POST /api/quick-question/check:", error);
+      return res.status(500).json({
+        ok: false,
+        error: "تعذر التحقق من إجابة السؤال السريع.",
+      });
+    }
+  }
+);
+
 // ======================================================
 // START SESSION
 // ======================================================
@@ -1010,6 +1131,57 @@ app.post(
           error:
             "تعذر التحقق من الإجابة",
         });
+    }
+  }
+);
+
+// ======================================================
+// REVEAL REMAINING ANSWERS (ONLY WHEN THE FRONTEND ENDS A QUESTION)
+// ======================================================
+
+app.post(
+  "/api/reveal-question",
+  async (req, res) => {
+    try {
+      const { sessionId, questionId } = req.body || {};
+
+      if (!sessionId || !questionId) {
+        return res.status(400).json({
+          ok: false,
+          error: "بيانات كشف الإجابات غير مكتملة",
+        });
+      }
+
+      const session = getSession(sessionId);
+      if (!session) {
+        return res.status(404).json({
+          ok: false,
+          error: "جلسة المباراة غير موجودة",
+        });
+      }
+
+      if (!session.usedQuestionIds.has(questionId)) {
+        return res.status(400).json({
+          ok: false,
+          error: "هذا السؤال ليس ضمن المباراة الحالية",
+        });
+      }
+
+      const answers = await getAnswersForQuestion(questionId);
+      return res.json({
+        ok: true,
+        answers: answers.map(({ rank, answer, description }) => ({
+          rank,
+          answer,
+          description: description || "",
+        })),
+      });
+    } catch (error) {
+      console.error("POST /api/reveal-question:", error);
+      return res.status(500).json({
+        ok: false,
+        error: "تعذر كشف إجابات السؤال",
+      });
     }
   }
 );
