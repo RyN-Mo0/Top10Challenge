@@ -5,6 +5,8 @@ import {
   Clock3,
   Gamepad2,
   Layers3,
+  LogIn,
+  LogOut,
   Trophy,
   Users,
   X,
@@ -44,7 +46,7 @@ const NUMBERS = [
   ["04", "50%", "4%", 0.025], ["05", "76%", "76%", 0.05], ["07", "72%", "12%", 0.07],
 ];
 
-export default function Hero({ onStart }) {
+export default function Hero({ onStart, onLogin, user, onSignOut }) {
   const [showHowToPlay, setShowHowToPlay] = useState(false);
 
   return (
@@ -54,7 +56,7 @@ export default function Hero({ onStart }) {
         event.currentTarget.style.setProperty("--px", event.clientX - window.innerWidth / 2);
         event.currentTarget.style.setProperty("--py", event.clientY - window.innerHeight / 2);
       }}
-      className="relative min-h-[100dvh] overflow-clip px-5"
+      className="relative min-h-[100svh] overflow-clip px-4 sm:px-5"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -right-36 -top-40 h-[520px] w-[520px] rounded-full bg-[#6e9ac5]/13 blur-[110px]" />
@@ -64,21 +66,45 @@ export default function Hero({ onStart }) {
         ))}
       </div>
 
-      <div className="relative mx-auto flex min-h-[100dvh] max-w-7xl flex-col">
-        <header className="flex h-[68px] shrink-0 items-center justify-between gap-3 sm:h-24">
+      <div className="relative mx-auto flex min-h-[100svh] max-w-7xl flex-col">
+        <header className="flex h-[60px] shrink-0 items-center justify-between gap-3 sm:h-[72px]">
           <BrandLogo />
 
           <div className="flex items-center gap-2">
+            {user ? (
+              <>
+                <span className="hidden max-w-[150px] truncate text-xs font-semibold text-[#c6d3e1] sm:inline" title={user.email}>
+                  {user.email}
+                </span>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#bba77f]/30 bg-[#0b1a33]/90 px-3 py-2.5 text-xs font-bold text-[#e6d5ad] shadow-sm backdrop-blur transition hover:border-[#c8b17d]/60 sm:px-4 sm:text-sm"
+                >
+                  <LogOut size={15} />
+                  تسجيل الخروج
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={onLogin}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#c0a675]/45 bg-[#c0a675]/10 px-3 py-2.5 text-xs font-black text-[#e6d5ad] shadow-sm backdrop-blur transition hover:border-[#d9c28f]/70 hover:bg-[#c0a675]/15 sm:px-4 sm:text-sm"
+              >
+                <LogIn size={16} />
+                تسجيل الدخول
+              </button>
+            )}
             <button
               onClick={() => setShowHowToPlay(true)}
-              className="rounded-full border border-[#bba77f]/25 bg-[#0b1a33]/80 px-4 py-2.5 text-sm font-bold text-[#c6d3e1] shadow-sm backdrop-blur transition hover:border-[#c8b17d]/50 hover:text-[#e6d5ad] sm:px-5 sm:py-3"
+              className="rounded-full border border-[#bba77f]/25 bg-[#0b1a33]/80 px-4 py-2.5 text-xs font-bold text-[#c6d3e1] shadow-sm backdrop-blur transition hover:border-[#c8b17d]/50 hover:text-[#e6d5ad] sm:px-5 sm:py-3 sm:text-sm"
             >
               طريقة اللعب
             </button>
           </div>
         </header>
 
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-3 pb-5 pt-1 text-center sm:gap-7 sm:pb-12 sm:pt-0">
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-2 pb-3 pt-0 text-center sm:gap-3 sm:pb-5">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -87,21 +113,21 @@ export default function Hero({ onStart }) {
           >
             <h1 className="mx-auto flex flex-col items-center justify-center">
               <span className="sr-only">تحدي توب 10</span>
-              <span aria-hidden="true" className="mx-auto block w-[min(74vw,380px)] sm:w-[min(82vw,510px)]">
+              <span aria-hidden="true" className="mx-auto block w-[min(58vw,300px)] sm:w-[min(66vw,390px)]">
                 <ParticleNumber />
               </span>
-              <span aria-hidden="true" className="kinetic-title mt-[-4px] block py-1 text-3xl font-black leading-tight sm:text-6xl lg:text-7xl">
+              <span aria-hidden="true" className="kinetic-title mt-[-7px] block py-0 text-[27px] font-black leading-tight sm:text-5xl lg:text-6xl">
                 تحدي توب
               </span>
             </h1>
-            <p className="mx-auto mt-1 max-w-2xl text-xs leading-6 text-[#d0c7b8] sm:mt-3 sm:text-lg sm:leading-8">
+            <p className="mx-auto mt-0 max-w-2xl text-[11px] leading-5 text-[#d0c7b8] sm:mt-1 sm:text-sm sm:leading-6">
               اكتشف أشهر 10 إجابات، تنافس مع أصدقائك، واجمع أكبر عدد من النقاط.
             </p>
           </motion.div>
 
           <QuickQuestion />
 
-          <MagneticButton onClick={onStart} className="!px-7 !py-3 !text-sm sm:!px-11 sm:!py-4 sm:!text-lg">
+          <MagneticButton onClick={onStart} className="!px-7 !py-2.5 !text-sm sm:!px-10 sm:!py-3 sm:!text-base">
             ابدأ التحدي الآن
             <ArrowLeft size={20} className="text-[#cdb783] transition-transform group-hover:-translate-x-1" />
           </MagneticButton>

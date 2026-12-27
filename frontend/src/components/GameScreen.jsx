@@ -26,6 +26,9 @@ export default function GameScreen({ gameSetup, onExit }) {
   const [questionsLoading, setQuestionsLoading] = useState(false);
   const [questionsError, setQuestionsError] = useState("");
   const [completedCategories, setCompletedCategories] = useState([]);
+  const [categoryProgress, setCategoryProgress] = useState({});
+  // Keep a history of solved/skipped questions for every category during this match.
+  const [categoryHistory, setCategoryHistory] = useState({});
   const [questionInCategory, setQuestionInCategory] = useState(0);
   const [totalQuestionsPlayed, setTotalQuestionsPlayed] = useState(0);
 
@@ -53,6 +56,7 @@ export default function GameScreen({ gameSetup, onExit }) {
 
   const [showSkipQuestionConfirm, setShowSkipQuestionConfirm] =
     useState(false);
+  const [skipToCategories, setSkipToCategories] = useState(false);
 
   const [showExitConfirm, setShowExitConfirm] =
     useState(false);
@@ -346,15 +350,40 @@ export default function GameScreen({ gameSetup, onExit }) {
     return (
       <>
         <CategoryPicker
-          categories={currentCategory ? [currentCategory] : availableCategories}
-          resumeMode={Boolean(currentCategory)}
+          categories={availableCategories}
+          resumeMode={completedCategories.length > 0 || Object.keys(categoryProgress).length > 0}
           completedCount={completedCategories.length}
+          playedQuestionsCount={totalQuestionsPlayed}
           teams={teams}
           scores={scores}
           bonusWins={bonusWins}
           loading={questionsLoading}
           error={questionsError}
           onSelect={async (category) => {
+            const savedProgress = categoryProgress[category.id];
+            if (savedProgress?.challenges?.length === 2) {
+              setCurrentCategory(category);
+              setCategoryChallenges(savedProgress.challenges);
+              setQuestionInCategory(savedProgress.questionIndex ?? 1);
+              setRevealed(savedProgress.revealed ?? []);
+              setFeedback(null);
+              setInput("");
+              setTimeLeft(timerDuration);
+              setTimerRunning(false);
+              setHearts([5, 5]);
+              setQuestionOver(false);
+              setAnswerBusy(false);
+              setActiveTeam(0);
+              setTimerMenuOpen(false);
+              setScores((current) => current.map((team, index) => ({
+                ...team,
+                category: savedProgress.categoryScores?.[index] ?? 0,
+              })));
+              setShowCategoryPicker(false);
+              setResumeTimerOnPickerReturn(false);
+              return;
+            }
+
             if (currentCategory?.id === category.id && categoryChallenges.length === 2) {
               setShowCategoryPicker(false);
               setTimerRunning(resumeTimerOnPickerReturn && timeLeft > 0 && !questionOver && revealed.length < 10);
@@ -530,8 +559,12 @@ export default function GameScreen({ gameSetup, onExit }) {
       ];
 
       setRevealed(nextRevealed);
-      setScores(result.scores);
-      setBonusWins(result.bonusWins);
+      const earnedPoints = Number(result.points ?? result.rank ?? 0);
+      setScores((current) => current.map((team, index) => ({
+        ...team,
+        total: team.total + (index === activeTeam ? earnedPoints : 0),
+        category: team.category + (index === activeTeam ? earnedPoints : 0),
+      })));
       setFeedback({
         type: "correct",
         text: `إجابة صحيحة! +${result.points} نقاط`,
@@ -627,6 +660,17 @@ export default function GameScreen({ gameSetup, onExit }) {
       السؤال الأول -> الثاني
     */
     if (questionInCategory === 0) {
+      setCategoryHistory((current) => ({
+        ...current,
+        [currentCategory.id]: [
+          ...(current[currentCategory.id] ?? []),
+          {
+            questionId: challenge.id,
+            status: "completed",
+            revealed: [...revealed],
+          },
+        ],
+      }));
       setQuestionInCategory(1);
 
       setTotalQuestionsPlayed(
@@ -652,80 +696,143 @@ export default function GameScreen({ gameSetup, onExit }) {
     finishCategory();
   };
 
-  const finishCategory = async () => {
-    try {
-      const response = await fetch(
-        `${API_BASE}/api/finish-category`,
+  const finishCategory = ({ returnToPicker = false, skippedCurrentQuestion = false } = {}) => {
+    if (!currentCategory) return;
+
+    setCategoryHistory((current) => ({
+      ...current,
+      [currentCategory.id]: [
+        ...(current[currentCategory.id] ?? []),
         {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            sessionId,
-            categoryId:
-              currentCategory.id,
-          }),
-        }
-      );
+          questionId: challenge.id,
+          status: skippedCurrentQuestion ? "skipped" : "completed",
+          revealed: [...revealed],
+        },
+      ],
+    }));
 
-      if (!response.ok) {
-        const errorData =
-          await response
-            .json()
-            .catch(() => ({}));
+    // Track each category independently. This lets players leave after skipping
+    // question one and return to that category later without mixing its score
+    // with the score of another unfinished category.
+    const teamCategoryScores = scores.map((team) => team.category);
+    let winner = null;
+    if (teamCategoryScores[0] > teamCategoryScores[1]) winner = 0;
+    else if (teamCategoryScores[1] > teamCategoryScores[0]) winner = 1;
 
-        throw new Error(
-          errorData.error ||
-            "تعذر إنهاء الفئة"
-        );
+    const nextScores = scores.map((team, index) => ({
+      total: team.total + (winner === index ? 10 : 0),
+      category: 0,
+    }));
+    const nextBonusWins = [...bonusWins];
+    if (winner !== null) nextBonusWins[winner] += 1;
+
+    const nextCompletedCategories = [...completedCategories, currentCategory.id];
+    const result = {
+      categoryId: currentCategory.id,
+      categoryName: currentCategory.name,
+      teamCategoryScores,
+      winner,
+      isLastCategory: nextCompletedCategories.length === gameSetup.categories.length,
+    };
+
+    setScores(nextScores);
+    setBonusWins(nextBonusWins);
+    setCompletedCategories(nextCompletedCategories);
+    setTotalQuestionsPlayed((current) => current + 1);
+    setCurrentCategory(null);
+    setQuestionInCategory(0);
+    setCategoryChallenges([]);
+    setRevealed([]);
+    setFeedback(null);
+    setInput("");
+    setTimeLeft(timerDuration);
+    setTimerRunning(false);
+    setHearts([5, 5]);
+    setQuestionOver(false);
+    setActiveTeam(0);
+    setTimerMenuOpen(false);
+    setCategoryProgress((current) => {
+      const next = { ...current };
+      delete next[result.categoryId];
+      return next;
+    });
+
+    if (returnToPicker) {
+      setCategoryResult(null);
+      setQuestionsError("");
+      if (result.isLastCategory) {
+        setShowCategoryPicker(false);
+        setGameFinished(true);
+      } else {
+        setShowCategoryPicker(true);
       }
+    } else {
+      setCategoryResult(result);
+    }
+  };
 
-      const data =
-        await response.json();
+  const skipCurrentQuestionAndReturn = async () => {
+    if (answerBusy || !currentCategory) return;
 
-      setScores(data.scores);
+    setShowSkipQuestionConfirm(false);
+    setSkipToCategories(false);
+    setTimerRunning(false);
+    setTimerMenuOpen(false);
+    setInput("");
 
-      setBonusWins(
-        data.bonusWins
-      );
-
-      setCompletedCategories(
-        data.completedCategories
-      );
-
-      setCategoryResult({
-        ...data.categoryResult,
-        categoryName:
-          currentCategory.name,
-      });
-
-      setTotalQuestionsPlayed(
-        (current) => current + 1
-      );
-
+    if (questionInCategory === 0) {
+      // The first question is skipped, but the second question in this category remains available.
+      // Store the challenge pair and this category's accumulated score so another category can be played first.
+      setCategoryProgress((current) => ({
+        ...current,
+        [currentCategory.id]: {
+          challenges: categoryChallenges,
+          questionIndex: 1,
+          revealed: [],
+          skippedQuestions: [{
+            questionId: categoryChallenges[0]?.id,
+            revealed: [...revealed],
+            skipped: true,
+          }],
+          questionHistory: [
+            ...(categoryHistory[currentCategory.id] ?? []),
+            {
+              questionId: categoryChallenges[0]?.id,
+              status: "skipped",
+              revealed: [...revealed],
+            },
+          ],
+          categoryScores: scores.map((team) => team.category),
+        },
+      }));
+      setCategoryHistory((current) => ({
+        ...current,
+        [currentCategory.id]: [
+          ...(current[currentCategory.id] ?? []),
+          {
+            questionId: categoryChallenges[0]?.id,
+            status: "skipped",
+            revealed: [...revealed],
+          },
+        ],
+      }));
+      setTotalQuestionsPlayed((current) => current + 1);
+      setScores((current) => current.map((team) => ({ ...team, category: 0 })));
       setCurrentCategory(null);
-      setQuestionInCategory(0);
       setCategoryChallenges([]);
+      setQuestionInCategory(0);
       setRevealed([]);
       setFeedback(null);
-      setInput("");
       setTimeLeft(timerDuration);
-      setTimerRunning(false);
       setHearts([5, 5]);
       setQuestionOver(false);
       setActiveTeam(0);
-      setTimerMenuOpen(false);
-    } catch (error) {
-      console.error(error);
-
-      setFeedback({
-        type: "info",
-        text:
-          "تعذر إنهاء الفئة من السيرفر. حاول مرة أخرى.",
-      });
+      setShowCategoryPicker(true);
+      return;
     }
+
+    // Skipping the second question completes the category and calculates its bonus.
+    finishCategory({ returnToPicker: true, skippedCurrentQuestion: true });
   };
 
   const answerSlots = Array.from({ length: 10 }, (_, index) => {
@@ -774,7 +881,10 @@ export default function GameScreen({ gameSetup, onExit }) {
               key={`${challenge.id}-${questionInCategory}-next-button`}
               onClick={() => {
                 if (allAnswersRevealed) finishQuestion();
-                else setShowSkipQuestionConfirm(true);
+                else {
+                  setSkipToCategories(false);
+                  setShowSkipQuestionConfirm(true);
+                }
               }}
               animate={allAnswersRevealed ? { scale: [1, 1.025, 1] } : { scale: 1 }}
               transition={allAnswersRevealed ? { duration: 1.3, repeat: Infinity } : { duration: 0.15 }}
@@ -785,11 +895,10 @@ export default function GameScreen({ gameSetup, onExit }) {
             </motion.button>
             <button
               onClick={() => {
-                setResumeTimerOnPickerReturn(timerRunning);
-                setTimerRunning(false);
-                setTimerMenuOpen(false);
-                setShowCategoryPicker(true);
+                setSkipToCategories(true);
+                setShowSkipQuestionConfirm(true);
               }}
+              disabled={answerBusy}
               className="game-action-button"
             >
               رجوع
@@ -1015,31 +1124,39 @@ export default function GameScreen({ gameSetup, onExit }) {
               </div>
 
               <h2 className="mt-5 text-2xl font-black text-white">
-                {questionInCategory === 0
-                  ? "متأكد من تخطي السؤال؟"
-                  : "متأكد من إنهاء الفئة؟"}
+                {skipToCategories ? "تأكيد تخطي السؤال" : questionInCategory === 0 ? "متأكد من تخطي السؤال؟" : "متأكد من إنهاء الفئة؟"}
               </h2>
 
               <p className="mt-3 leading-7 text-zinc-400">
-                {questionInCategory === 0
-                  ? "سيتم كشف الإجابات المتبقية ثم تقدرون تنتقلون للسؤال الثاني."
-                  : "سيتم كشف الإجابات المتبقية ثم إنهاء الفئة وحساب البونص."}
+                {skipToCategories
+                  ? questionInCategory === 0
+                    ? "سيتم تخطي السؤال الحالي فقط والعودة إلى الفئات الثلاث. سيبقى السؤال الثاني في هذه الفئة متاحًا، وستُحفظ النقاط والإجابات."
+                    : "سيتم تخطي السؤال الحالي وإنهاء هذه الفئة، مع حفظ النقاط والإجابات والعودة إلى قائمة الفئات المتبقية."
+                  : questionInCategory === 0
+                    ? "سيتم كشف الإجابات المتبقية ثم تقدرون تنتقلون للسؤال الثاني."
+                    : "سيتم كشف الإجابات المتبقية ثم إنهاء الفئة وحساب البونص."}
               </p>
 
               <button
                 onClick={() => {
-                  setShowSkipQuestionConfirm(false);
-                  revealRemainingAnswers();
+                  if (skipToCategories) {
+                    void skipCurrentQuestionAndReturn();
+                  } else {
+                    setShowSkipQuestionConfirm(false);
+                    revealRemainingAnswers();
+                  }
                 }}
-                className="mt-7 h-14 w-full rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-500 font-black text-zinc-950"
+                disabled={answerBusy}
+                className="mt-7 h-14 w-full rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-500 font-black text-zinc-950 disabled:opacity-50"
               >
-                كشف الإجابات والمتابعة
+                {skipToCategories ? "تخطي السؤال والعودة للفئات" : "كشف الإجابات والمتابعة"}
               </button>
 
               <button
-                onClick={() =>
-                  setShowSkipQuestionConfirm(false)
-                }
+                onClick={() => {
+                  setShowSkipQuestionConfirm(false);
+                  setSkipToCategories(false);
+                }}
                 className="mt-3 h-12 w-full rounded-2xl border border-white/10 font-bold text-zinc-400"
               >
                 رجوع
@@ -1387,6 +1504,7 @@ function FinalResultScreen({
 function CategoryPicker({
   categories,
   completedCount,
+  playedQuestionsCount = 0,
   teams,
   scores,
   bonusWins,
@@ -1467,7 +1585,7 @@ function CategoryPicker({
           <div className="mx-auto mb-1.5 flex max-w-[160px] gap-1.5" aria-label={`اكتملت ${completedCount} من ثلاث فئات`}>
             {[0, 1, 2].map((step) => <span key={step} className={`h-1 flex-1 rounded-full ${step < completedCount ? "bg-[#d6bb84]" : "bg-[#53677f]/45"}`} />)}
           </div>
-          <p className="text-[9px] font-semibold text-[#8192aa]">تم لعب {completedCount * 2} من 6 أسئلة</p>
+          <p className="text-[9px] font-semibold text-[#8192aa]">تم لعب {playedQuestionsCount} من 6 أسئلة</p>
         </footer>
       </div>
     </section>

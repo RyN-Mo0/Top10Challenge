@@ -143,7 +143,7 @@ export default function ParticleNumber() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="particle-number block h-[110px] w-full touch-pan-y sm:h-[205px]"
+      className="particle-number block h-[88px] w-full touch-pan-y sm:h-[132px]"
     />
   );
 }

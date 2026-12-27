@@ -124,6 +124,13 @@ const defaultCategoryStyle = {
     "تحديات جديدة ومتنوعة.",
 };
 
+export function restoreCategoryIcons(items = []) {
+  return items.map((category) => ({
+    ...category,
+    ...(categoryStyles[category.id] || defaultCategoryStyle),
+  }));
+}
+
 // ======================================================
 // COMPONENT
 // ======================================================

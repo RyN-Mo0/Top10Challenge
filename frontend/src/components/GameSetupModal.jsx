@@ -3,9 +3,9 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Flag, X } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 
-export default function GameSetupModal({ categories, onClose, onStart }) {
-  const [team1, setTeam1] = useState("");
-  const [team2, setTeam2] = useState("");
+export default function GameSetupModal({ categories, onClose, onStart, initialTeam1 = "", initialTeam2 = "" }) {
+  const [team1, setTeam1] = useState(initialTeam1);
+  const [team2, setTeam2] = useState(initialTeam2);
   const [error, setError] = useState("");
 
   useEffect(() => {

@@ -135,7 +135,7 @@ export default function QuickQuestion() {
       ref={cardRef}
       onMouseMove={handleCardMove}
       onMouseLeave={resetCardTilt}
-      className={`quick-question-card group relative isolate w-full max-w-[500px] overflow-hidden rounded-[22px] border p-3 text-right shadow-[0_20px_55px_rgba(0,0,0,.30)] backdrop-blur-xl transition-[transform,border-color,box-shadow] duration-200 sm:rounded-[26px] sm:p-4 ${solved ? "qc-solved" : ""}`}
+      className={`quick-question-card group relative isolate w-full max-w-[450px] overflow-hidden rounded-[20px] border p-2.5 text-right shadow-[0_18px_48px_rgba(0,0,0,.28)] backdrop-blur-xl transition-[transform,border-color,box-shadow] duration-200 sm:rounded-[23px] sm:p-3 ${solved ? "qc-solved" : ""}`}
     >
       <div className="qc-ambient pointer-events-none absolute inset-0" />
       <div className="relative z-10">
@@ -154,14 +154,14 @@ export default function QuickQuestion() {
         </div>
 
         {loading && (
-          <div className="flex min-h-[112px] flex-col items-center justify-center gap-2 text-[#c6d4e4]">
+          <div className="flex min-h-[92px] flex-col items-center justify-center gap-2 text-[#c6d4e4]">
             <LoaderCircle className="animate-spin text-emerald-300" size={27} />
             <p className="text-sm font-bold">نختار لكم سؤالًا عشوائيًا...</p>
           </div>
         )}
 
         {!loading && loadError && (
-          <div className="mt-4 rounded-2xl border border-red-300/20 bg-red-400/[0.07] px-4 py-5 text-center">
+          <div className="mt-4 rounded-2xl border border-red-300/20 bg-red-400/[0.07] px-3 py-4 text-center">
             <p className="text-sm font-bold leading-7 text-red-100">{loadError}</p>
             <p className="mt-1 text-xs leading-6 text-[#9eacbf]">
               تأكد من إعداد جدول quick_questions في Supabase وإضافة أسئلة مفعّلة.
@@ -176,7 +176,7 @@ export default function QuickQuestion() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <div className="rounded-xl border border-white/[0.08] bg-[#0b100e]/90 px-3 py-2.5 shadow-inner sm:px-4 sm:py-3">
+            <div className="rounded-xl border border-white/[0.08] bg-[#0b100e]/90 px-3 py-2 shadow-inner sm:px-3.5 sm:py-2.5">
               <div className="mb-1 flex items-center gap-1.5 text-emerald-300">
                 <CircleHelp size={14} />
                 <span className="text-[10px] font-black tracking-wide">السؤال</span>
@@ -186,7 +186,7 @@ export default function QuickQuestion() {
               </h3>
             </div>
 
-            <div className="qc-flip-box mt-2 h-[52px]">
+            <div className="qc-flip-box mt-1.5 h-[48px]">
               <div className={`qc-flip-inner ${solved ? "is-flipped" : ""}`}>
                 <div className="qc-flip-face qc-flip-front">
                   <div className="flex items-center gap-3">
@@ -210,7 +210,7 @@ export default function QuickQuestion() {
               </div>
             </div>
 
-            <form onSubmit={checkAnswer} className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <form onSubmit={checkAnswer} className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
               <input
                 ref={answerRef}
                 value={answer}
@@ -224,7 +224,7 @@ export default function QuickQuestion() {
               <button
                 type="submit"
                 disabled={checking || !answer.trim() || solved}
-                className="quick-question-submit inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-black disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 sm:text-sm"
+                className="quick-question-submit inline-flex min-h-9 items-center justify-center gap-2 rounded-xl px-4 text-xs font-black disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 sm:text-sm"
               >
                 {checking ? <LoaderCircle className="animate-spin" size={17} /> : solved ? "تم الكشف" : "تحقق"}
               </button>
