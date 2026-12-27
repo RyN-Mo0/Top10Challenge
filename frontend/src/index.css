@@ -211,8 +211,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border: 1px solid rgba(162, 184, 207, .19);
   border-radius: 25px;
   background:
-    radial-gradient(circle at 50% 0%, rgba(54, 89, 135, .22), transparent 58%),
-    linear-gradient(150deg, rgba(13, 31, 58, .96), rgba(6, 18, 37, .97));
+    radial-gradient(circle at 50% 0%, rgba(112, 133, 162, .20), transparent 60%),
+    linear-gradient(150deg, rgba(19, 34, 58, .97), rgba(8, 21, 40, .98));
   box-shadow: 0 14px 32px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.035);
   transition: border-color .22s ease, box-shadow .22s ease, background .22s ease;
 }
@@ -305,7 +305,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .game-action-button--exit { color: #d69d92; border-color: rgba(198, 130, 118, .26); background: rgba(157, 75, 67, .10); }
 
 @media (max-width: 640px) {
-  .particle-number { height: 138px; }
+  .particle-number { height: 110px; }
+  .parallax-num { display: none; }
   .timer-control-button--main span { display: none; }
   .game-action-button { padding: 0 12px; font-size: 10px; }
 }
@@ -387,10 +388,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .qc-shake { animation: qcShake .24s ease-in-out; }
 .quick-question-submit {
-  border: 1px solid rgba(16,185,129,.55);
-  color: #06140f;
-  background: linear-gradient(135deg, #34d399, #10b981);
-  box-shadow: 0 6px 18px rgba(16,185,129,.14);
+  border: 1px solid rgba(224, 197, 139, .70);
+  color: #18243a;
+  background: linear-gradient(135deg, #f0dfb7, #c6a76b);
+  box-shadow: 0 6px 18px rgba(198, 167, 107, .18);
   transition: transform .16s ease, filter .2s ease;
 }
 .quick-question-submit:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }

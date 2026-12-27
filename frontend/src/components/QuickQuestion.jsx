@@ -5,7 +5,6 @@ import {
   CircleHelp,
   Lightbulb,
   LoaderCircle,
-  Sparkles,
   XCircle,
 } from "lucide-react";
 
@@ -136,29 +135,26 @@ export default function QuickQuestion() {
       ref={cardRef}
       onMouseMove={handleCardMove}
       onMouseLeave={resetCardTilt}
-      className={`quick-question-card group relative isolate w-full max-w-[620px] overflow-hidden rounded-[26px] border p-4 text-right shadow-[0_24px_70px_rgba(0,0,0,.34)] backdrop-blur-xl transition-[transform,border-color,box-shadow] duration-200 sm:rounded-[30px] sm:p-5 ${solved ? "qc-solved" : ""}`}
+      className={`quick-question-card group relative isolate w-full max-w-[500px] overflow-hidden rounded-[22px] border p-3 text-right shadow-[0_20px_55px_rgba(0,0,0,.30)] backdrop-blur-xl transition-[transform,border-color,box-shadow] duration-200 sm:rounded-[26px] sm:p-4 ${solved ? "qc-solved" : ""}`}
     >
       <div className="qc-ambient pointer-events-none absolute inset-0" />
       <div className="relative z-10">
-        <div className="qc-top mb-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300 shadow-[0_0_22px_rgba(16,185,129,.10)]">
-              <Sparkles size={19} />
-            </span>
+        <div className="qc-top mb-2 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <div>
-              <p className="text-sm font-black text-[#f4f7f5]">سؤال سريع</p>
+              <p className="text-xs font-black text-[#f4f7f5] sm:text-sm">سؤال سريع</p>
               <p className="mt-0.5 text-[10px] font-semibold text-[#9ba8a1] sm:text-[11px]">
                 خمن الإجابة صاحبة المركز الأول
               </p>
             </div>
           </div>
-          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-[10px] font-black text-emerald-300">
+          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-[9px] font-black text-emerald-300 sm:text-[10px]">
             TOP 10 · #1
           </span>
         </div>
 
         {loading && (
-          <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 text-[#c6d4e4]">
+          <div className="flex min-h-[112px] flex-col items-center justify-center gap-2 text-[#c6d4e4]">
             <LoaderCircle className="animate-spin text-emerald-300" size={27} />
             <p className="text-sm font-bold">نختار لكم سؤالًا عشوائيًا...</p>
           </div>
@@ -180,17 +176,17 @@ export default function QuickQuestion() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0b100e]/90 px-4 py-4 shadow-inner sm:px-5">
-              <div className="mb-2 flex items-center gap-2 text-emerald-300">
-                <CircleHelp size={17} />
+            <div className="rounded-xl border border-white/[0.08] bg-[#0b100e]/90 px-3 py-2.5 shadow-inner sm:px-4 sm:py-3">
+              <div className="mb-1 flex items-center gap-1.5 text-emerald-300">
+                <CircleHelp size={14} />
                 <span className="text-[10px] font-black tracking-wide">السؤال</span>
               </div>
-              <h3 className="text-base font-black leading-8 text-[#f4f7f5] sm:text-lg">
+              <h3 className="text-sm font-black leading-6 text-[#f4f7f5] sm:text-base sm:leading-7">
                 {question.question}
               </h3>
             </div>
 
-            <div className="qc-flip-box mt-3 h-[72px]">
+            <div className="qc-flip-box mt-2 h-[52px]">
               <div className={`qc-flip-inner ${solved ? "is-flipped" : ""}`}>
                 <div className="qc-flip-face qc-flip-front">
                   <div className="flex items-center gap-3">
@@ -210,12 +206,11 @@ export default function QuickQuestion() {
                       <p className="mt-0.5 text-[10px] font-bold text-amber-300">إجابة صحيحة · تم الكشف</p>
                     </div>
                   </div>
-                  <span className="text-xl font-black text-amber-300">★</span>
                 </div>
               </div>
             </div>
 
-            <form onSubmit={checkAnswer} className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <form onSubmit={checkAnswer} className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
               <input
                 ref={answerRef}
                 value={answer}
@@ -224,12 +219,12 @@ export default function QuickQuestion() {
                 autoComplete="off"
                 placeholder="اكتب إجابة المركز الأول..."
                 aria-label="إجابتك للسؤال السريع"
-                className="min-h-12 min-w-0 rounded-xl border border-white/10 bg-[#080d0b] px-4 text-sm font-bold text-[#f0f4fa] outline-none transition placeholder:text-[#76847c] focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/10 disabled:opacity-60"
+                className="min-h-10 min-w-0 rounded-xl border border-white/10 bg-[#080d0b] px-4 text-sm font-bold text-[#f0f4fa] outline-none transition placeholder:text-[#76847c] focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/10 disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={checking || !answer.trim() || solved}
-                className="quick-question-submit inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-xs font-black disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 sm:text-sm"
+                className="quick-question-submit inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-black disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 sm:text-sm"
               >
                 {checking ? <LoaderCircle className="animate-spin" size={17} /> : solved ? "تم الكشف" : "تحقق"}
               </button>

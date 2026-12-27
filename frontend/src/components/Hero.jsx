@@ -65,7 +65,7 @@ export default function Hero({ onStart }) {
       </div>
 
       <div className="relative mx-auto flex min-h-[100dvh] max-w-7xl flex-col">
-        <header className="flex h-24 shrink-0 items-center justify-between gap-3">
+        <header className="flex h-[68px] shrink-0 items-center justify-between gap-3 sm:h-24">
           <BrandLogo />
 
           <div className="flex items-center gap-2">
@@ -75,13 +75,10 @@ export default function Hero({ onStart }) {
             >
               طريقة اللعب
             </button>
-            <span className="hidden rounded-full border border-[#7c9db8]/20 bg-[#7c9db8]/10 px-4 py-3 text-xs font-black text-[#a9c4d5] sm:block">
-              فريقان على جهاز واحد
-            </span>
           </div>
         </header>
 
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 pb-12 pt-5 text-center sm:gap-7 sm:pt-0">
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-3 pb-5 pt-1 text-center sm:gap-7 sm:pb-12 sm:pt-0">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -90,26 +87,26 @@ export default function Hero({ onStart }) {
           >
             <h1 className="mx-auto flex flex-col items-center justify-center">
               <span className="sr-only">تحدي توب 10</span>
-              <span aria-hidden="true" className="mx-auto block w-[min(82vw,510px)]">
+              <span aria-hidden="true" className="mx-auto block w-[min(74vw,380px)] sm:w-[min(82vw,510px)]">
                 <ParticleNumber />
               </span>
-              <span aria-hidden="true" className="kinetic-title mt-[-4px] block py-1 text-4xl font-black leading-tight sm:text-6xl lg:text-7xl">
+              <span aria-hidden="true" className="kinetic-title mt-[-4px] block py-1 text-3xl font-black leading-tight sm:text-6xl lg:text-7xl">
                 تحدي توب
               </span>
             </h1>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-8 text-[#d0c7b8] sm:text-lg">
+            <p className="mx-auto mt-1 max-w-2xl text-xs leading-6 text-[#d0c7b8] sm:mt-3 sm:text-lg sm:leading-8">
               اكتشف أشهر 10 إجابات، تنافس مع أصدقائك، واجمع أكبر عدد من النقاط.
             </p>
           </motion.div>
 
           <QuickQuestion />
 
-          <MagneticButton onClick={onStart}>
+          <MagneticButton onClick={onStart} className="!px-7 !py-3 !text-sm sm:!px-11 sm:!py-4 sm:!text-lg">
             ابدأ التحدي الآن
             <ArrowLeft size={20} className="text-[#cdb783] transition-transform group-hover:-translate-x-1" />
           </MagneticButton>
 
-          <div className="grid w-full max-w-3xl grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="hidden w-full max-w-3xl grid-cols-1 gap-3 sm:grid sm:grid-cols-3">
             <Feature icon={Users} title="فريق ضد فريق" subtitle="منافسة جماعية" tone="sage" />
             <Feature icon={Gamepad2} title="3 فئات · 6 تحديات" subtitle="أسئلة متنوعة" tone="gold" />
             <Feature icon={Clock3} title="ابدأ خلال أقل من دقيقة" subtitle="إعداد سريع" tone="rose" />

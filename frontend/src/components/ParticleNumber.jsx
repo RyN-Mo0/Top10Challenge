@@ -12,7 +12,7 @@ export default function ParticleNumber() {
     const context = canvas.getContext("2d", { alpha: true });
     if (!context) return undefined;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(pointer: coarse)").matches;
     const pointer = { x: -1000, y: -1000, active: false };
     let particles = [];
     let width = 0;
@@ -143,7 +143,7 @@ export default function ParticleNumber() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="particle-number block h-[150px] w-full touch-pan-y sm:h-[205px]"
+      className="particle-number block h-[110px] w-full touch-pan-y sm:h-[205px]"
     />
   );
 }

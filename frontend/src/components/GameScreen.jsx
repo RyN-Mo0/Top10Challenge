@@ -70,18 +70,20 @@ export default function GameScreen({ gameSetup, onExit }) {
   const [questionOver, setQuestionOver] = useState(false);
   const [answerBusy, setAnswerBusy] = useState(false);
   const [timerMenuOpen, setTimerMenuOpen] = useState(false);
+  const [showCategoryPicker, setShowCategoryPicker] = useState(true);
+  const [resumeTimerOnPickerReturn, setResumeTimerOnPickerReturn] = useState(false);
   const answerInputRef = useRef(null);
   const dockDragControls = useDragControls();
 
   // جهّز حقل الإجابة تلقائيًا عند انتقال الدور أو بدء سؤال جديد.
   useEffect(() => {
-    if (sessionStarting || questionOver || answerBusy) return undefined;
+    if (sessionStarting || showCategoryPicker || questionOver || answerBusy) return undefined;
     const frame = window.requestAnimationFrame(() => {
       const field = answerInputRef.current;
       if (field && !field.disabled) field.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [activeTeam, answerBusy, currentCategory?.id, feedback, questionInCategory, questionOver, sessionStarting]);
+  }, [activeTeam, answerBusy, currentCategory?.id, feedback, questionInCategory, questionOver, sessionStarting, showCategoryPicker]);
 
   const applyMiss = useCallback((reason) => {
     if (questionOver) return;
@@ -330,6 +332,7 @@ export default function GameScreen({ gameSetup, onExit }) {
             setGameFinished(true);
           } else {
             setCategoryResult(null);
+            setShowCategoryPicker(true);
           }
         }}
       />
@@ -339,11 +342,12 @@ export default function GameScreen({ gameSetup, onExit }) {
   /*
     شاشة اختيار الفئة بين الجولات
   */
-  if (!currentCategory) {
+  if (showCategoryPicker) {
     return (
       <>
         <CategoryPicker
-          categories={availableCategories}
+          categories={currentCategory ? [currentCategory] : availableCategories}
+          resumeMode={Boolean(currentCategory)}
           completedCount={completedCategories.length}
           teams={teams}
           scores={scores}
@@ -351,6 +355,13 @@ export default function GameScreen({ gameSetup, onExit }) {
           loading={questionsLoading}
           error={questionsError}
           onSelect={async (category) => {
+            if (currentCategory?.id === category.id && categoryChallenges.length === 2) {
+              setShowCategoryPicker(false);
+              setTimerRunning(resumeTimerOnPickerReturn && timeLeft > 0 && !questionOver && revealed.length < 10);
+              setResumeTimerOnPickerReturn(false);
+              return;
+            }
+
             setQuestionsLoading(true);
             setQuestionsError("");
             setQuestionInCategory(0);
@@ -415,6 +426,8 @@ export default function GameScreen({ gameSetup, onExit }) {
               setCurrentCategory(
                 category
               );
+              setShowCategoryPicker(false);
+              setResumeTimerOnPickerReturn(false);
             } catch (error) {
               console.error(error);
               setCategoryChallenges([]);
@@ -770,8 +783,16 @@ export default function GameScreen({ gameSetup, onExit }) {
             >
               {questionInCategory === 0 ? "السؤال التالي" : "إنهاء الفئة"}
             </motion.button>
-            <button onClick={() => setShowExitConfirm(true)} className="game-action-button game-action-button--exit">
-              خروج
+            <button
+              onClick={() => {
+                setResumeTimerOnPickerReturn(timerRunning);
+                setTimerRunning(false);
+                setTimerMenuOpen(false);
+                setShowCategoryPicker(true);
+              }}
+              className="game-action-button"
+            >
+              رجوع
             </button>
           </div>
         </header>
@@ -896,7 +917,7 @@ export default function GameScreen({ gameSetup, onExit }) {
               <span className={`truncate text-xs font-black ${activeTeam === 0 ? "text-orange-200" : "text-sky-200"}`}>
                 {teams[activeTeam].name} — دور الإجابة
               </span>
-              <span className="hidden text-[10px] font-semibold text-[#8497ad] sm:inline">اكتب ثم اضغط تحقق أو Enter</span>
+              
             </div>
             <button
               type="button"
@@ -1373,6 +1394,7 @@ function CategoryPicker({
   error,
   onSelect,
   onExit,
+  resumeMode = false,
 }) {
   return (
     <section dir="rtl" className="screen-in h-[100dvh] max-h-[100dvh] overflow-hidden bg-transparent px-3 py-2 sm:px-6 sm:py-3">
@@ -1386,15 +1408,11 @@ function CategoryPicker({
         </header>
 
         <div className="shrink-0 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#d5b77d]/20 bg-[#d5b77d]/[0.08] px-3 py-1 text-[9px] font-black text-[#d9c28e] sm:text-[10px]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#d9c28e]" />
-            {completedCount === 0 ? "بداية المباراة" : `${completedCount} من 3 فئات مكتملة`}
-          </span>
-          <h1 className="mt-1.5 text-2xl font-black tracking-tight text-[#f1f5fb] sm:text-3xl lg:text-4xl">
-            {completedCount === 0 ? "بأي فئة تبدأون؟" : "اختاروا الفئة التالية"}
+          <h1 className="text-2xl font-black tracking-tight text-[#f1f5fb] sm:text-3xl lg:text-4xl">
+            {resumeMode ? "تابعوا التحدي" : completedCount === 0 ? "بأي فئة تبدأون؟" : "اختاروا الفئة التالية"}
           </h1>
-          <p className="mx-auto mt-1 max-w-xl text-[10px] leading-5 text-[#9fafc4] sm:text-xs sm:leading-6">
-            لكل فئة سؤالان، والفريق المتفوق يحصل على 10 نقاط إضافية.
+          <p className="mx-auto mt-2 max-w-2xl text-[11px] font-semibold leading-6 text-[#c3d0df] sm:text-sm sm:leading-7">
+            كل فئة تضم سؤالين. بعد السؤال الثاني، يحصل الفريق الأعلى نقاطًا على <strong className="text-[#e4c783]">10 نقاط إضافية</strong>.
           </p>
         </div>
 
@@ -1416,7 +1434,7 @@ function CategoryPicker({
           })}
         </div>
 
-        <div className={`mx-auto grid h-[clamp(128px,28vh,190px)] w-full shrink-0 items-stretch gap-2 sm:gap-4 ${categories.length === 1 ? "max-w-sm grid-cols-1" : categories.length === 2 ? "max-w-3xl grid-cols-2" : "max-w-5xl grid-cols-3"}`}>
+        <div className={`mx-auto mt-3 grid h-[clamp(128px,28vh,190px)] w-full shrink-0 items-stretch gap-2 sm:mt-4 sm:gap-4 ${categories.length === 1 ? "max-w-sm grid-cols-1" : categories.length === 2 ? "max-w-3xl grid-cols-2" : "max-w-5xl grid-cols-3"}`}>
           {categories.map((category, index) => {
             const Icon = category.icon;
             return (
@@ -1435,7 +1453,7 @@ function CategoryPicker({
                 <h2 className="mt-2 text-[11px] font-black leading-5 text-[#f0f4fa] sm:mt-3 sm:text-lg">{category.name}</h2>
                 <p className="mt-1 text-[8px] font-semibold text-[#92a4bb] sm:text-[10px]">سؤالان في هذه الفئة</p>
                 <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-[#d4b982]/20 bg-[#d4b982]/[0.07] px-2 py-1 text-[8px] font-black text-[#dbc795] transition group-hover:bg-[#d4b982]/[0.13] sm:mt-4 sm:px-3 sm:py-1.5 sm:text-[10px]">
-                  {loading ? "تحميل..." : "ابدأ"}
+                  {loading ? "تحميل..." : resumeMode ? "استكمال" : "ابدأ"}
                   {!loading && <ArrowLeft size={11} />}
                 </span>
               </motion.button>
