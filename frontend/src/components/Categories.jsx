@@ -324,7 +324,7 @@ export default function Categories({
     <section
       id="categories"
       dir="rtl"
-      className="relative min-h-[100dvh] overflow-y-auto bg-transparent px-5"
+      className="relative min-h-[100dvh] overflow-y-auto bg-transparent px-4 sm:px-5"
     >
       {/* BACKGROUND */}
 
@@ -489,12 +489,12 @@ export default function Categories({
             <div
               className="
                 mx-auto
-                mt-8
+                mt-5
                 grid
                 w-full
-                grid-cols-1
-                gap-5
-                pb-32
+                grid-cols-2
+                gap-3
+                pb-28
                 sm:grid-cols-2
                 lg:grid-cols-3
                 xl:grid-cols-4
@@ -591,7 +591,7 @@ export default function Categories({
                         );
                       }}
 
-                      className={`group relative flex min-h-[280px] flex-col overflow-hidden rounded-[30px] border p-6 text-right transition-all duration-300
+                      className={`group relative flex min-h-[190px] flex-col overflow-hidden rounded-[22px] border p-4 text-right transition-all duration-300
                         ${
                           isLocked
                             ? "cursor-not-allowed border-white/10 bg-zinc-900/80 shadow-sm"
@@ -628,7 +628,7 @@ export default function Categories({
                       {/* LOCK BADGE */}
 
                       {isLocked && (
-                        <div className="absolute left-5 top-5 z-10 flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/80 px-3 py-1.5 text-xs font-black text-zinc-400 shadow-sm">
+                        <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-900/80 px-2 py-1 text-[10px] font-black text-zinc-400 shadow-sm">
 
                           <Lock
                             size={
@@ -660,7 +660,7 @@ export default function Categories({
                               scale:
                                 0,
                             }}
-                            className="absolute left-5 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-l from-amber-500 to-amber-300 text-zinc-950 shadow-lg shadow-black/40"
+                            className="absolute left-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-l from-amber-500 to-amber-300 text-zinc-950 shadow-lg shadow-black/40"
                           >
                             <Check
                               size={
@@ -677,7 +677,7 @@ export default function Categories({
                       {/* ICON */}
 
                       <div
-                        className={`relative flex h-16 w-16 items-center justify-center rounded-2xl border shadow-sm ${
+                        className={`relative flex h-12 w-12 items-center justify-center rounded-xl border shadow-sm ${
                           isLocked
                             ? "border-white/10 bg-white/10 text-zinc-400"
                             : "border-amber-500/25 bg-gradient-to-br from-amber-500/10 to-amber-500/10 text-amber-400"
@@ -685,7 +685,7 @@ export default function Categories({
                       >
                         <Icon
                           size={
-                            29
+                            23
                           }
                         />
 
@@ -708,7 +708,7 @@ export default function Categories({
                       {/* NAME */}
 
                       <h2
-                        className={`relative mt-6 text-2xl font-black ${
+                        className={`relative mt-3 text-lg font-black sm:text-xl ${
                           isLocked
                             ? "text-zinc-300"
                             : "text-white"
@@ -722,7 +722,7 @@ export default function Categories({
                       {/* DESCRIPTION */}
 
                       <p
-                        className={`relative mt-3 text-sm leading-7 ${
+                        className={`relative mt-1.5 text-xs leading-6 ${
                           isLocked
                             ? "text-zinc-400"
                             : "text-zinc-300"
@@ -736,7 +736,7 @@ export default function Categories({
                       {/* QUESTION COUNT */}
 
                       {!isLocked && (
-                        <div className="relative mt-4 w-fit rounded-full border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-xs font-extrabold text-amber-400">
+                        <div className="relative mt-2 w-fit rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[10px] font-extrabold text-amber-400">
                           {
                             category.questionCount
                           }{" "}
@@ -747,7 +747,7 @@ export default function Categories({
                       {/* LOCKED STATUS */}
 
                       {isLocked && (
-                        <div className="relative mt-4 flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-3 py-1.5 text-xs font-black text-zinc-400">
+                        <div className="relative mt-2 flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[10px] font-black text-zinc-400">
 
                           <Lock
                             size={
@@ -762,7 +762,7 @@ export default function Categories({
                       {/* BOTTOM ACTION */}
 
                       <div
-                        className={`relative mt-auto flex items-center gap-2 pt-6 font-black transition ${
+                        className={`relative mt-auto flex items-center gap-2 pt-3 text-xs font-black transition ${
                           isLocked
                             ? "text-zinc-400"
                             : isSelected

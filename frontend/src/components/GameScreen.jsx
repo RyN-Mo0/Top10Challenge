@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import {
   Lock,
   CheckCircle2,
   XCircle,
   ArrowLeft,
-  ArrowLeftRight,
   Pause,
   Play,
   RotateCcw,
@@ -64,15 +63,29 @@ export default function GameScreen({ gameSetup, onExit }) {
   // بعد انتهاء الفئات الثلاث
   const [gameFinished, setGameFinished] = useState(false);
 
-  const [timerDuration, setTimerDuration] = useState(20);
-  const [timeLeft, setTimeLeft] = useState(20);
+  const [timerDuration, setTimerDuration] = useState(30);
+  const [timeLeft, setTimeLeft] = useState(30);
   const [timerRunning, setTimerRunning] = useState(false);
   const [hearts, setHearts] = useState([5, 5]);
   const [questionOver, setQuestionOver] = useState(false);
   const [answerBusy, setAnswerBusy] = useState(false);
+  const [timerMenuOpen, setTimerMenuOpen] = useState(false);
+  const answerInputRef = useRef(null);
+  const dockDragControls = useDragControls();
+
+  // جهّز حقل الإجابة تلقائيًا عند انتقال الدور أو بدء سؤال جديد.
+  useEffect(() => {
+    if (sessionStarting || questionOver || answerBusy) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      const field = answerInputRef.current;
+      if (field && !field.disabled) field.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeTeam, answerBusy, currentCategory?.id, feedback, questionInCategory, questionOver, sessionStarting]);
 
   const applyMiss = useCallback((reason) => {
     if (questionOver) return;
+    setTimerMenuOpen(false);
 
     const losingTeam = activeTeam;
     const nextHearts = [...hearts];
@@ -350,6 +363,7 @@ export default function GameScreen({ gameSetup, onExit }) {
             setQuestionOver(false);
             setAnswerBusy(false);
             setActiveTeam(0);
+            setTimerMenuOpen(false);
 
             setScores((current) =>
               current.map((team) => ({
@@ -453,6 +467,7 @@ export default function GameScreen({ gameSetup, onExit }) {
     new Set(revealed.map((item) => item.rank)).size === 10;
 
   const checkAnswer = async () => {
+    setTimerMenuOpen(false);
     const value = input.trim();
     if (!value || !challenge || answerBusy || questionOver || hearts[activeTeam] <= 0) return;
 
@@ -536,6 +551,7 @@ export default function GameScreen({ gameSetup, onExit }) {
   */
   const skipTurn = () => {
     if (allAnswersRevealed || questionOver || answerBusy) return;
+    setTimerMenuOpen(false);
 
     const otherTeam = activeTeam === 0 ? 1 : 0;
     if (hearts[otherTeam] > 0) setActiveTeam(otherTeam);
@@ -612,6 +628,7 @@ export default function GameScreen({ gameSetup, onExit }) {
       setHearts([5, 5]);
       setQuestionOver(false);
       setActiveTeam(0);
+      setTimerMenuOpen(false);
 
       return;
     }
@@ -686,6 +703,7 @@ export default function GameScreen({ gameSetup, onExit }) {
       setHearts([5, 5]);
       setQuestionOver(false);
       setActiveTeam(0);
+      setTimerMenuOpen(false);
     } catch (error) {
       console.error(error);
 
@@ -717,27 +735,21 @@ export default function GameScreen({ gameSetup, onExit }) {
   return (
     <section
       dir="rtl"
-      className="screen-in min-h-[100dvh] bg-transparent px-4 py-4 text-zinc-50 sm:px-5"
+      className="screen-in h-[100dvh] max-h-[100dvh] overflow-hidden bg-transparent px-3 py-2 text-zinc-50 sm:px-5 sm:py-3"
     >
-      <div className="mx-auto flex min-h-[calc(100dvh-32px)] max-w-[1500px] flex-col gap-2">
-
-        {/* TOP BAR */}
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <BrandLogo size={40} showText={false} />
-
-            <span className="inline-flex rounded-full bg-emerald-500/10 px-4 py-2 text-sm font-black text-emerald-400">
+      <div className="mx-auto grid h-full max-w-[1500px] grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] gap-2">
+        {/* HEADER */}
+        <header className="flex min-w-0 shrink-0 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <BrandLogo size={36} showText={false} />
+            <span className="max-w-[42vw] truncate rounded-full border border-emerald-300/15 bg-emerald-300/[0.08] px-3 py-1.5 text-xs font-black text-emerald-200 sm:text-sm">
               {currentCategory.name}
             </span>
-
-            <span className="hidden text-sm font-semibold text-zinc-400 md:block">
-              السؤال {totalQuestionsPlayed + 1} من 6
-              {" • "}
-              {questionInCategory + 1} من 2 في هذه الفئة
+            <span className="hidden text-[11px] font-semibold text-[#8fa2b9] md:block">
+              السؤال {totalQuestionsPlayed + 1} من 6 · {questionInCategory + 1} من 2
             </span>
           </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               onClick={skipTurn}
               disabled={allAnswersRevealed || questionOver || answerBusy}
@@ -745,7 +757,6 @@ export default function GameScreen({ gameSetup, onExit }) {
             >
               تمرير الدور
             </button>
-
             <motion.button
               key={`${challenge.id}-${questionInCategory}-next-button`}
               onClick={() => {
@@ -759,252 +770,191 @@ export default function GameScreen({ gameSetup, onExit }) {
             >
               {questionInCategory === 0 ? "السؤال التالي" : "إنهاء الفئة"}
             </motion.button>
-
-            <button
-              onClick={() => setShowExitConfirm(true)}
-              className="game-action-button game-action-button--exit"
-            >
+            <button onClick={() => setShowExitConfirm(true)} className="game-action-button game-action-button--exit">
               خروج
             </button>
           </div>
         </header>
 
-        {/* QUESTION TITLE */}
-        <div className="shrink-0 py-2 text-center">
-          <h1 className="text-2xl font-black leading-tight sm:text-3xl lg:text-[38px]">
-            {challenge.title}
-          </h1>
-        </div>
+        {/* TEAM NAMES + HEARTS WITH THE TIMER IN THE MIDDLE */}
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_148px_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] sm:gap-3">
+          <TeamCard team={teams[0]} score={scores[0]} bonusCount={bonusWins[0]} active={activeTeam === 0 && !questionOver} color="orange" hearts={hearts[0]} />
 
-        {/*
-          TOP 10 BOARD
+          <div className={`timer-orbit relative mx-auto flex w-full flex-col items-center ${timerMenuOpen ? "timer-orbit--open" : ""}`}>
+            <button
+              type="button"
+              onClick={() => setTimerMenuOpen((open) => !open)}
+              className="timer-dial-button"
+              aria-label="تخصيص مدة المؤقت"
+              aria-expanded={timerMenuOpen}
+              disabled={questionOver || allAnswersRevealed}
+              style={{
+                "--timer-progress": `${timerDuration > 0 ? (timeLeft / timerDuration) * 100 : 100}%`,
+                "--timer-accent": activeTeam === 0 ? "#e8a16d" : "#86b8d1",
+              }}
+            >
+              <span className="timer-dial-value">{timeLeft === 0 ? "0" : timeLeft}</span>
+            </button>
+            <span className={`mt-1 text-[9px] font-bold text-[#8093aa] sm:text-[10px] ${timerMenuOpen ? "opacity-0" : ""}`}>{timerRunning ? "المؤقت يعمل" : "اضغط لتغيير الوقت"}</span>
 
-          هذه الآن flex-1:
-          يعني اللوحة تتمدد وتملأ المساحة المتبقية
-          بدل ما يكون تحتها فراغ كبير.
-        */}
-        <div className="grid min-h-[320px] flex-1 grid-cols-1 gap-2.5 lg:grid-cols-2">
-
-          <div className="grid min-h-0 grid-rows-5 gap-2">
-            {rightAnswers.map((item) => (
-              <AnswerTile
-                key={item.rank}
-                item={item}
-                revealed={Boolean(item.answer)}
-              />
-            ))}
-          </div>
-
-          <div className="grid min-h-0 grid-rows-5 gap-2">
-            {leftAnswers.map((item) => (
-              <AnswerTile
-                key={item.rank}
-                item={item}
-                revealed={Boolean(item.answer)}
-              />
-            ))}
-          </div>
-
-        </div>
-
-        {/* BOTTOM GAME AREA */}
-        <div className="mt-2 grid shrink-0 grid-cols-1 items-stretch gap-2.5 pb-1 lg:grid-cols-[0.9fr_1.45fr_0.9fr]">
-
-          {/* Team 1 = Orange */}
-          <TeamCard
-            team={teams[0]}
-            score={scores[0]}
-            bonusCount={bonusWins[0]}
-            active={activeTeam === 0 && !questionOver}
-            color="orange"
-            hearts={hearts[0]}
-          />
-
-          {/* INPUT */}
-          <div data-answer-panel className="game-answer-panel rounded-[22px] border border-white/10 p-3 shadow-sm sm:p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#06132a]/75 px-3 py-2.5">
-              <div className="flex items-center gap-3">
-                <div
-                  className="timer-dial"
-                  style={{
-                    "--timer-progress": `${timerDuration > 0 ? (timeLeft / timerDuration) * 100 : 100}%`,
-                    "--timer-accent": activeTeam === 0 ? "#e8a16d" : "#86b8d1",
-                  }}
-                  aria-label={`الوقت المتبقي ${timeLeft} ثانية`}
-                >
-                  <span>{timeLeft === 0 ? "0" : timeLeft}</span>
-                </div>
-                <div>
-                  <p className="text-xs font-black text-[#e1e8f0]">مؤقت الإجابة</p>
-                  <p className="mt-0.5 text-[10px] font-semibold text-[#8295ae]">
-                    {allAnswersRevealed ? "تم كشف الإجابات" : timerRunning ? "المؤقت يعمل" : questionOver ? "انتهت المحاولات" : "متوقف — شغّله عند الاستعداد"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <select
-                  value={timerDuration}
-                  onChange={(event) => {
-                    const duration = Number(event.target.value);
-                    setTimerDuration(duration);
-                    setTimeLeft(duration);
-                    setTimerRunning(false);
-                  }}
-                  disabled={questionOver || allAnswersRevealed}
-                  className="timer-duration-select"
-                  aria-label="مدة المؤقت"
-                >
-                  <option value={10}>10 ثوانٍ</option>
-                  <option value={20}>20 ثانية</option>
-                  <option value={30}>30 ثانية</option>
-                  <option value={45}>45 ثانية</option>
-                  <option value={60}>60 ثانية</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (questionOver) return;
-                    if (timeLeft === 0) setTimeLeft(timerDuration);
-                    setTimerRunning((current) => !current);
-                  }}
-                  disabled={questionOver || allAnswersRevealed}
-                  className="timer-control-button timer-control-button--main"
-                  aria-label={timerRunning ? "إيقاف المؤقت مؤقتًا" : "تشغيل المؤقت"}
-                  title={timerRunning ? "إيقاف مؤقت" : "تشغيل المؤقت"}
-                >
-                  {timerRunning ? <Pause size={15} /> : <Play size={15} />}
-                  <span>{timerRunning ? "إيقاف" : "تشغيل"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={resetTimer}
-                  disabled={questionOver || allAnswersRevealed}
-                  className="timer-control-button"
-                  aria-label="إعادة ضبط المؤقت"
-                  title="إعادة ضبط المؤقت"
-                >
-                  <RotateCcw size={15} />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-2">
-              <span className="text-xs font-bold text-zinc-400">
-                دور
-              </span>
-
-              <span
-                className={`text-lg font-black ${
-                  activeTeam === 0
-                    ? "text-orange-400"
-                    : "text-sky-400"
-                }`}
-              >
-                {teams[activeTeam].name}
-              </span>
-            </div>
-
-            <div className="mt-2 flex gap-2">
-              <input
-                value={input}
-                disabled={answerBusy || questionOver || allAnswersRevealed || hearts[activeTeam] <= 0}
-                onChange={(event) =>
-                  setInput(event.target.value)
-                }
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    checkAnswer();
-                  }
-                }}
-                placeholder="اكتب إجابة الفريق..."
-                className={`h-12 min-w-0 flex-1 rounded-xl border-2 bg-[#07142a] px-4 text-[#f0f4fa] outline-none transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                  activeTeam === 0
-                    ? "border-orange-500/25 focus:border-orange-400/60"
-                    : "border-sky-500/25 focus:border-sky-400/60"
-                }`}
-              />
-
-              <button
-                onClick={checkAnswer}
-                disabled={answerBusy || questionOver || allAnswersRevealed || !input.trim() || hearts[activeTeam] <= 0}
-                className={`rounded-xl px-7 font-black text-white shadow-md transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 ${
-                  activeTeam === 0
-                    ? "bg-gradient-to-l from-orange-300 to-orange-300"
-                    : "bg-gradient-to-l from-sky-500 to-sky-300"
-                }`}
-              >
-                {answerBusy ? "جارٍ التحقق..." : "تحقق"}
-              </button>
-            </div>
-
-            {questionOver && !allAnswersRevealed && (
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d1a978]/25 bg-[#d1a978]/[0.08] px-3 py-2">
-                <p className="text-xs font-bold text-[#e2c99d]">نفدت قلوب الفريقين. انتهت محاولات هذا السؤال.</p>
-                <button
-                  type="button"
-                  onClick={revealRemainingAnswers}
-                  disabled={answerBusy}
-                  className="rounded-lg bg-[#d2b77f] px-3 py-2 text-[11px] font-black text-[#101b2d] disabled:opacity-50"
-                >
-                  {answerBusy ? "جارٍ الكشف..." : "كشف الإجابات"}
-                </button>
-              </div>
-            )}
-
-            <AnimatePresence mode="wait">
-              {feedback && (
+            <AnimatePresence>
+              {timerMenuOpen ? (
+                <>
+                  {[10, 30, 60].map((duration, index) => {
+                    const offsets = [-52, 0, 52];
+                    const lifts = [-4, 7, -4];
+                    return (
+                      <motion.button
+                        key={duration}
+                        type="button"
+                        initial={{ opacity: 0, scale: 0.35, x: 0, y: -24, rotate: -18 }}
+                        animate={{ opacity: 1, scale: 1, x: offsets[index], y: lifts[index], rotate: 0 }}
+                        exit={{ opacity: 0, scale: 0.35, x: 0, y: -18, rotate: 18 }}
+                        transition={{ type: "spring", stiffness: 420, damping: 19, delay: index * 0.045 }}
+                        onClick={() => {
+                          setTimerDuration(duration);
+                          setTimeLeft(duration);
+                          setTimerRunning(false);
+                          setTimerMenuOpen(false);
+                        }}
+                        className={`timer-preset ${timerDuration === duration ? "timer-preset--active" : ""}`}
+                        style={{ left: "calc(50% - 19px)" }}
+                      >
+                        {duration}
+                        <small>ث‏</small>
+                      </motion.button>
+                    );
+                  })}
+                </>
+              ) : (
                 <motion.div
-                  key={feedback.text}
-                  initial={{
-                    opacity: 0,
-                    y: 5,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    y: 0,
-                  }}
-                  exit={{
-                    opacity: 0,
-                  }}
-                  className={`mt-2 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-center text-xs font-bold ${
-                    feedback.type === "correct"
-                      ? "bg-emerald-500/10 text-emerald-400"
-                      : feedback.type === "wrong"
-                      ? "bg-red-500/10 text-red-400"
-                      : "bg-white/10 text-zinc-300"
-                  }`}
+                  key="timer-controls"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  className="mt-1 flex items-center gap-1.5"
                 >
-
-                  {feedback.type === "correct" && (
-                    <CheckCircle2 size={16} />
-                  )}
-
-                  {feedback.type === "wrong" && (
-                    <XCircle size={16} />
-                  )}
-
-                  {feedback.type === "info" && (
-                    <ArrowLeftRight size={16} />
-                  )}
-
-                  {feedback.text}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (questionOver || allAnswersRevealed) return;
+                      if (timeLeft === 0) setTimeLeft(timerDuration);
+                      setTimerRunning((current) => !current);
+                    }}
+                    disabled={questionOver || allAnswersRevealed}
+                    className="timer-mini-control timer-mini-control--main"
+                    aria-label={timerRunning ? "إيقاف المؤقت" : "تشغيل المؤقت"}
+                  >
+                    {timerRunning ? <Pause size={12} /> : <Play size={12} />}
+                    {timerRunning ? "إيقاف" : "تشغيل"}
+                  </button>
+                  <button type="button" onClick={resetTimer} disabled={questionOver || allAnswersRevealed} className="timer-mini-control" aria-label="إعادة ضبط الوقت">
+                    <RotateCcw size={12} />
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Team 2 = Sky */}
-          <TeamCard
-            team={teams[1]}
-            score={scores[1]}
-            bonusCount={bonusWins[1]}
-            active={activeTeam === 1 && !questionOver}
-            color="sky"
-            hearts={hearts[1]}
-          />
-
+          <TeamCard team={teams[1]} score={scores[1]} bonusCount={bonusWins[1]} active={activeTeam === 1 && !questionOver} color="sky" hearts={hearts[1]} />
         </div>
+
+        {/* QUESTION UNDER THE TEAMS */}
+        <div className="game-question-heading flex min-h-[48px] shrink-0 items-center justify-center rounded-2xl border border-white/[0.08] px-4 py-2 text-center">
+          <h1 className="text-base font-black leading-7 text-[#f3f6fa] sm:text-lg lg:text-xl">{challenge.title}</h1>
+        </div>
+
+        {/* ANSWER BOARD: ALWAYS TWO COLUMNS, FIVE ROWS EACH */}
+        <div className="grid h-full max-h-[520px] min-h-0 w-full grid-cols-2 gap-2 self-center sm:gap-3">
+          <div className="grid min-h-0 grid-rows-5 gap-1.5 sm:gap-2">
+            {rightAnswers.map((item) => <AnswerTile key={item.rank} item={item} revealed={Boolean(item.answer)} />)}
+          </div>
+          <div className="grid min-h-0 grid-rows-5 gap-1.5 sm:gap-2">
+            {leftAnswers.map((item) => <AnswerTile key={item.rank} item={item} revealed={Boolean(item.answer)} />)}
+          </div>
+        </div>
+
+        {/* SEPARATE ANSWER DOCK — DRAGGABLE BY ITS HANDLE, NEVER OVER THE ANSWERS */}
+        <motion.div
+          data-answer-panel
+          drag="x"
+          dragListener={false}
+          dragControls={dockDragControls}
+          dragConstraints={{ left: -42, right: 42 }}
+          dragElastic={0.08}
+          dragMomentum={false}
+          onMouseMove={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            event.currentTarget.style.setProperty("--dock-x", `${event.clientX - rect.left}px`);
+            event.currentTarget.style.setProperty("--dock-y", `${event.clientY - rect.top}px`);
+          }}
+          className="game-answer-dock relative mx-auto w-full max-w-4xl rounded-[20px] border border-white/10 p-2.5 shadow-[0_18px_42px_rgba(0,0,0,.28)] sm:rounded-[22px] sm:p-3"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${activeTeam === 0 ? "bg-orange-300" : "bg-sky-300"}`} />
+              <span className={`truncate text-xs font-black ${activeTeam === 0 ? "text-orange-200" : "text-sky-200"}`}>
+                {teams[activeTeam].name} — دور الإجابة
+              </span>
+              <span className="hidden text-[10px] font-semibold text-[#8497ad] sm:inline">اكتب ثم اضغط تحقق أو Enter</span>
+            </div>
+            <button
+              type="button"
+              onPointerDown={(event) => dockDragControls.start(event)}
+              className="dock-drag-handle"
+              aria-label="اسحب لوحة الإجابة أفقيًا"
+              title="يمكن تحريك لوحة الإجابة أفقيًا"
+            >
+              <span /><span /><span />
+            </button>
+          </div>
+
+          <form onSubmit={(event) => { event.preventDefault(); checkAnswer(); }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <input
+              ref={answerInputRef}
+              value={input}
+              disabled={answerBusy || questionOver || allAnswersRevealed || hearts[activeTeam] <= 0}
+              onChange={(event) => setInput(event.target.value)}
+              autoComplete="off"
+              placeholder="اكتب إجابة الفريق هنا..."
+              className={`game-answer-input h-11 min-w-0 rounded-xl border px-4 text-sm font-bold text-[#f1f5fa] outline-none transition placeholder:text-[#8190a4] disabled:cursor-not-allowed disabled:opacity-45 ${activeTeam === 0 ? "game-answer-input--orange" : "game-answer-input--sky"}`}
+            />
+            <button
+              type="submit"
+              disabled={answerBusy || questionOver || allAnswersRevealed || !input.trim() || hearts[activeTeam] <= 0}
+              className={`game-answer-submit rounded-xl px-5 text-xs font-black text-[#07111f] shadow-md transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 sm:px-7 sm:text-sm ${activeTeam === 0 ? "game-answer-submit--orange" : "game-answer-submit--sky"}`}
+            >
+              {answerBusy ? "جارٍ التحقق..." : "تحقق"}
+            </button>
+          </form>
+
+          <div className="flex min-h-[20px] items-center justify-between gap-2 pt-1.5">
+            {questionOver && !allAnswersRevealed ? (
+              <>
+                <p className="text-[10px] font-bold text-[#e2c99d]">نفدت القلوب. انتهت محاولات هذا السؤال.</p>
+                <button type="button" onClick={revealRemainingAnswers} disabled={answerBusy} className="rounded-lg bg-[#d2b77f] px-3 py-1.5 text-[10px] font-black text-[#101b2d] disabled:opacity-50">
+                  {answerBusy ? "جارٍ الكشف..." : "كشف الإجابات"}
+                </button>
+              </>
+            ) : (
+              <span className="text-[9px] font-semibold text-[#7588a0]">{allAnswersRevealed ? "تم كشف جميع الإجابات" : timerRunning ? `الوقت المتبقي ${timeLeft} ثانية` : "المؤقت متوقف مؤقتًا"}</span>
+            )}
+            <AnimatePresence mode="wait">
+              {feedback && (
+                <motion.div
+                  key={feedback.text}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className={`max-w-[70%] truncate text-[10px] font-bold ${feedback.type === "correct" ? "text-emerald-300" : feedback.type === "wrong" ? "text-red-300" : "text-[#b7c5d5]"}`}
+                  aria-live="polite"
+                >
+                  {feedback.text}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </motion.div>
       </div>
 
       {/* SKIP QUESTION CONFIRM */}
@@ -1425,110 +1375,82 @@ function CategoryPicker({
   onExit,
 }) {
   return (
-    <section
-      dir="rtl"
-      className="screen-in min-h-[100dvh] bg-transparent px-4 py-5 sm:px-6 lg:px-8"
-    >
-      <div className="mx-auto flex min-h-[calc(100dvh-40px)] max-w-6xl flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-4">
-          <BrandLogo size={44} titleClassName="text-base sm:text-lg" subtitleClassName="hidden sm:block text-[10px]" />
-          <div className="flex items-center gap-3">
-            <span className="hidden rounded-full border border-[#91a9c5]/15 bg-[#0a1931]/70 px-4 py-2 text-xs font-bold text-[#aebdd0] sm:inline-flex">
-              الجولة {completedCount + 1} من 3
-            </span>
-            <button onClick={onExit} className="game-action-button game-action-button--exit">
-              خروج
-            </button>
+    <section dir="rtl" className="screen-in h-[100dvh] max-h-[100dvh] overflow-hidden bg-transparent px-3 py-2 sm:px-6 sm:py-3">
+      <div className="mx-auto flex h-full max-w-6xl flex-col gap-2">
+        <header className="flex shrink-0 items-center justify-between gap-3">
+          <BrandLogo size={38} titleClassName="text-sm sm:text-base" subtitleClassName="hidden sm:block text-[9px]" />
+          <div className="flex items-center gap-2">
+            <span className="hidden rounded-full border border-white/10 bg-[#0a1931]/70 px-3 py-1.5 text-[10px] font-bold text-[#aebdd0] sm:inline-flex">الجولة {completedCount + 1} من 3</span>
+            <button onClick={onExit} className="game-action-button game-action-button--exit">خروج</button>
           </div>
         </header>
 
-        <div className="mx-auto mt-8 w-full max-w-3xl text-center sm:mt-10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#d5b77d]/20 bg-[#d5b77d]/[0.08] px-4 py-2 text-[11px] font-black text-[#d9c28e]">
+        <div className="shrink-0 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#d5b77d]/20 bg-[#d5b77d]/[0.08] px-3 py-1 text-[9px] font-black text-[#d9c28e] sm:text-[10px]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#d9c28e]" />
             {completedCount === 0 ? "بداية المباراة" : `${completedCount} من 3 فئات مكتملة`}
           </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-[#f1f5fb] sm:text-4xl lg:text-5xl">
+          <h1 className="mt-1.5 text-2xl font-black tracking-tight text-[#f1f5fb] sm:text-3xl lg:text-4xl">
             {completedCount === 0 ? "بأي فئة تبدأون؟" : "اختاروا الفئة التالية"}
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#9fafc4] sm:text-base">
-            اختاروا الفئة التي تناسبكم. لكل فئة سؤالان، والفريق المتفوق يحصل على 10 نقاط إضافية.
+          <p className="mx-auto mt-1 max-w-xl text-[10px] leading-5 text-[#9fafc4] sm:text-xs sm:leading-6">
+            لكل فئة سؤالان، والفريق المتفوق يحصل على 10 نقاط إضافية.
           </p>
         </div>
 
-        <div className="mx-auto mt-7 grid w-full max-w-3xl shrink-0 grid-cols-2 gap-3 sm:mt-8 sm:gap-4">
+        <div className="mx-auto grid w-full max-w-2xl shrink-0 grid-cols-2 gap-2">
           {teams.map((team, index) => {
             const isOrange = index === 0;
             return (
-              <div
-                key={team.name}
-                className={`category-score-card ${isOrange ? "category-score-card--orange" : "category-score-card--sky"}`}
-              >
-                <div className="flex min-w-0 items-center justify-between gap-3">
+              <div key={team.name} className={`category-score-card !rounded-xl !px-3 !py-2 ${isOrange ? "category-score-card--orange" : "category-score-card--sky"}`}>
+                <div className="flex min-w-0 items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold text-[#9eacc0]">{isOrange ? "الفريق البرتقالي" : "الفريق السماوي"}</p>
-                    <h2 className="mt-1 truncate text-sm font-black sm:text-base">{team.name}</h2>
+                    <p className="text-[8px] font-bold text-[#9eacc0] sm:text-[9px]">{isOrange ? "الفريق البرتقالي" : "الفريق السماوي"}</p>
+                    <h2 className="truncate text-xs font-black sm:text-sm">{team.name}</h2>
                   </div>
-                  <span className="text-3xl font-black tabular-nums sm:text-4xl">{scores[index].total}</span>
+                  <span className="text-xl font-black tabular-nums sm:text-2xl">{scores[index].total}</span>
                 </div>
-                {bonusWins[index] > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {Array.from({ length: bonusWins[index] }).map((_, bonusIndex) => (
-                      <span key={bonusIndex} className="rounded-full bg-[#d5b77d]/10 px-2 py-1 text-[10px] font-black text-[#d9c28e]">+10 بونص</span>
-                    ))}
-                  </div>
-                )}
+                {bonusWins[index] > 0 && <span className="mt-1 inline-flex rounded-full bg-[#d5b77d]/10 px-2 py-0.5 text-[8px] font-black text-[#d9c28e]">+10 بونص × {bonusWins[index]}</span>}
               </div>
             );
           })}
         </div>
 
-        <div className={`mx-auto mt-6 grid w-full gap-4 sm:mt-8 ${
-          categories.length === 1
-            ? "max-w-sm grid-cols-1"
-            : categories.length === 2
-            ? "max-w-3xl grid-cols-1 sm:grid-cols-2"
-            : "max-w-5xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-        }`}>
+        <div className={`mx-auto grid h-[clamp(128px,28vh,190px)] w-full shrink-0 items-stretch gap-2 sm:gap-4 ${categories.length === 1 ? "max-w-sm grid-cols-1" : categories.length === 2 ? "max-w-3xl grid-cols-2" : "max-w-5xl grid-cols-3"}`}>
           {categories.map((category, index) => {
             const Icon = category.icon;
             return (
               <motion.button
                 key={category.id}
-                whileHover={{ y: -5 }}
-                whileTap={{ scale: 0.985 }}
+                whileHover={{ y: -4, scale: 1.015 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={() => onSelect(category)}
                 disabled={loading}
-                className="category-start-card group relative flex min-h-[205px] flex-col items-center justify-center overflow-hidden px-5 py-6 text-center disabled:cursor-wait disabled:opacity-60 sm:min-h-[225px]"
+                className="category-start-card group relative flex min-h-0 flex-col items-center justify-center overflow-hidden px-1.5 py-2 text-center disabled:cursor-wait disabled:opacity-60 sm:rounded-[24px] sm:px-4 sm:py-4"
               >
-                <span className="absolute right-5 top-4 text-[11px] font-black tracking-[0.16em] text-[#6f849e]">0{index + 1}</span>
-                <span className="category-start-icon">
-                  {Icon ? <Icon size={26} strokeWidth={1.8} /> : <span className="text-2xl">✦</span>}
+                <span className="absolute right-2 top-2 text-[8px] font-black tracking-wider text-[#6f849e] sm:right-4 sm:top-3 sm:text-[10px]">0{index + 1}</span>
+                <span className="category-start-icon !h-9 !w-9 !rounded-xl sm:!h-12 sm:!w-12">
+                  {Icon ? <Icon size={21} strokeWidth={1.9} /> : <span className="text-lg">✦</span>}
                 </span>
-                <h2 className="mt-4 text-xl font-black text-[#f0f4fa] sm:text-2xl">{category.name}</h2>
-                <p className="mt-2 text-xs font-semibold text-[#92a4bb]">سؤالان في هذه الفئة</p>
-                <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#d4b982]/20 bg-[#d4b982]/[0.07] px-4 py-2 text-xs font-black text-[#dbc795] transition group-hover:bg-[#d4b982]/[0.13]">
-                  {loading ? "جاري تحميل الأسئلة..." : "ابدأ بهذه الفئة"}
-                  {!loading && <ArrowLeft size={15} />}
+                <h2 className="mt-2 text-[11px] font-black leading-5 text-[#f0f4fa] sm:mt-3 sm:text-lg">{category.name}</h2>
+                <p className="mt-1 text-[8px] font-semibold text-[#92a4bb] sm:text-[10px]">سؤالان في هذه الفئة</p>
+                <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-[#d4b982]/20 bg-[#d4b982]/[0.07] px-2 py-1 text-[8px] font-black text-[#dbc795] transition group-hover:bg-[#d4b982]/[0.13] sm:mt-4 sm:px-3 sm:py-1.5 sm:text-[10px]">
+                  {loading ? "تحميل..." : "ابدأ"}
+                  {!loading && <ArrowLeft size={11} />}
                 </span>
               </motion.button>
             );
           })}
         </div>
 
-        {error && (
-          <div className="mx-auto mt-4 w-full max-w-xl rounded-2xl border border-[#c08b82]/25 bg-[#c08b82]/[0.08] px-4 py-3 text-center text-sm font-bold text-[#e0b9ad]">
-            {error}
-          </div>
-        )}
+        {error && <div className="shrink-0 rounded-xl border border-[#c08b82]/25 bg-[#c08b82]/[0.08] px-3 py-2 text-center text-[10px] font-bold text-[#e0b9ad]">{error}</div>}
 
-        <div className="mt-auto pt-8 text-center">
-          <div className="mx-auto mb-3 flex max-w-[210px] gap-2" aria-label={`اكتملت ${completedCount} من ثلاث فئات`}>
-            {[0, 1, 2].map((step) => (
-              <span key={step} className={`h-1.5 flex-1 rounded-full ${step < completedCount ? "bg-[#d6bb84]" : "bg-[#53677f]/45"}`} />
-            ))}
+        <footer className="mt-auto shrink-0 pt-1 text-center">
+          <div className="mx-auto mb-1.5 flex max-w-[160px] gap-1.5" aria-label={`اكتملت ${completedCount} من ثلاث فئات`}>
+            {[0, 1, 2].map((step) => <span key={step} className={`h-1 flex-1 rounded-full ${step < completedCount ? "bg-[#d6bb84]" : "bg-[#53677f]/45"}`} />)}
           </div>
-          <p className="text-[11px] font-semibold text-[#8192aa]">تم لعب {completedCount * 2} من 6 أسئلة</p>
-        </div>
+          <p className="text-[9px] font-semibold text-[#8192aa]">تم لعب {completedCount * 2} من 6 أسئلة</p>
+        </footer>
       </div>
     </section>
   );
@@ -1539,181 +1461,82 @@ function CategoryPicker({
 
   h-full يجعل كل البطاقات تتمدد لملء المساحة.
 */
-function AnswerTile({
-  item,
-  revealed,
-}) {
+function AnswerTile({ item, revealed }) {
   return (
     <motion.div
       layout
-      animate={
-        revealed
-          ? {
-              scale: [
-                1,
-                1.015,
-                1,
-              ],
-            }
-          : {}
-      }
-      className={`flex h-full min-h-[56px] items-center rounded-[17px] border px-4 shadow-sm transition ${
+      animate={revealed ? { scale: [1, 1.012, 1] } : {}}
+      className={`flex h-full min-h-0 items-center overflow-hidden rounded-[13px] border px-2 py-1 shadow-sm transition sm:rounded-[16px] sm:px-3 ${
         revealed
           ? "border-[#86b49a]/45 bg-gradient-to-l from-[#507d69]/20 to-[#365e68]/20"
-          : "border-white/10 bg-zinc-900/80"
+          : "border-white/[0.08] bg-[#0b162b]/75"
       }`}
     >
-      <div
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-black ${
-          revealed
-            ? "bg-gradient-to-br from-[#9bc5a6] to-[#7baeb0] text-[#08182a]"
-            : "bg-white/10 text-zinc-200"
-        }`}
-      >
+      <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black sm:h-9 sm:w-9 sm:rounded-xl sm:text-sm ${revealed ? "bg-gradient-to-br from-[#9bc5a6] to-[#7baeb0] text-[#08182a]" : "bg-white/[0.07] text-[#b4c0ce]"}`}>
         {item.rank}
       </div>
-
       {revealed ? (
         <>
-          <div className="mr-4 min-w-0 flex-1">
-            <p className="text-lg font-black leading-tight text-zinc-50">
-              {item.answer}
-            </p>
-
-            {item.description && (
-              <p
-                className="mt-1 line-clamp-2 whitespace-normal break-words text-[11px] font-semibold leading-4 text-zinc-400 sm:text-xs"
-                title={item.description}
-              >
-                {item.description}
-              </p>
-            )}
+          <div className="mr-2 min-w-0 flex-1 sm:mr-3">
+            <p className="truncate text-[10px] font-black leading-4 text-zinc-50 sm:text-sm">{item.answer}</p>
+            {item.description && <p className="hidden truncate text-[9px] font-semibold leading-3 text-zinc-400 md:block">{item.description}</p>}
           </div>
-
-          <span className="mr-2 shrink-0 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-black text-emerald-400 sm:text-sm">
-            {item.rank} نقاط
-          </span>
+          <span className="mr-1 shrink-0 rounded-full bg-emerald-500/10 px-1.5 py-1 text-[8px] font-black text-emerald-300 sm:px-2 sm:text-[10px]">{item.rank} نقاط</span>
         </>
       ) : (
-        <div className="mr-4 flex flex-1 items-center gap-3">
-          <Lock
-            size={18}
-            className="text-zinc-600"
-          />
-
-          <div className="h-3 w-32 rounded-full bg-white/10" />
+        <div className="mr-2 flex min-w-0 flex-1 items-center gap-2 sm:mr-3">
+          <Lock size={13} className="shrink-0 text-zinc-600 sm:h-4 sm:w-4" />
+          <div className="h-2 w-16 rounded-full bg-white/[0.07] sm:w-24" />
         </div>
       )}
     </motion.div>
   );
 }
 
-/*
-  بطاقة الفريق أثناء اللعب.
-
-  Team 1 = Orange
-  Team 2 = Sky
-*/
-function TeamCard({
-  team,
-  score,
-  active,
-  color,
-  bonusCount,
-  hearts = 5,
-}) {
-  const isOrange =
-    color === "orange";
+function TeamCard({ team, score, active, color, bonusCount, hearts = 5 }) {
+  const isOrange = color === "orange";
 
   return (
-    <div
-      className={`rounded-[20px] border bg-[#0a1830]/90 p-3 shadow-sm transition ${
+    <motion.div
+      layout
+      animate={active ? { y: [0, -1, 0] } : { y: 0 }}
+      transition={active ? { duration: 2.2, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }}
+      className={`team-status-card min-w-0 rounded-2xl border px-2.5 py-2 sm:rounded-[20px] sm:px-4 sm:py-3 ${
         active
-          ? isOrange
-            ? "border-orange-400/60 ring-4 ring-orange-500/25"
-            : "border-sky-400/60 ring-4 ring-sky-500/25"
-          : isOrange
-          ? "border-orange-500/25"
-          : "border-sky-500/25"
+          ? isOrange ? "team-status-card--orange team-status-card--active" : "team-status-card--sky team-status-card--active"
+          : isOrange ? "team-status-card--orange" : "team-status-card--sky"
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
-
-        <h3
-          className={`text-xl font-black ${
-            isOrange
-              ? "text-orange-400"
-              : "text-sky-400"
-          }`}
-        >
+      <div className="flex min-w-0 items-center justify-between gap-1.5">
+        <h3 className={`min-w-0 truncate text-xs font-black sm:text-base ${isOrange ? "text-orange-200" : "text-sky-200"}`}>
           {team.name}
         </h3>
-
-        {active && (
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-black ${
-              isOrange
-                ? "bg-orange-500/10 text-orange-400"
-                : "bg-sky-500/10 text-sky-400"
-            }`}
-          >
-            دوركم الآن ⚡
-          </span>
-        )}
-      </div>
-
-      <div className="mt-3 flex items-end gap-2">
-        <motion.span
-          key={score.category}
-          initial={{ scale: 1.9, y: -10 }}
-          animate={{ scale: 1, y: 0 }}
-          transition={{ type: "spring", stiffness: 300, damping: 14 }}
-          className={`inline-block text-4xl font-black ${
-            isOrange
-              ? "text-orange-400"
-              : "text-sky-400"
-          }`}
-        >
-          {score.category}
-        </motion.span>
-
-        <span className="pb-1 text-xs font-bold text-zinc-400">
-          نقطة في هذه الفئة
+        <span className={`shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-black tabular-nums sm:text-xs ${isOrange ? "bg-orange-300/10 text-orange-200" : "bg-sky-300/10 text-sky-200"}`}>
+          {score.category}<span className="hidden sm:inline"> نقطة</span>
         </span>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
-        <div className="flex items-center gap-1" aria-label={`باقي ${hearts} من خمسة قلوب`}>
+      <div className="mt-2 flex items-center justify-between gap-1.5">
+        <div className="flex min-w-0 items-center gap-0.5 sm:gap-1" aria-label={`باقي ${hearts} من خمسة قلوب`}>
           {Array.from({ length: 5 }, (_, index) => (
             <Heart
               key={index}
-              size={17}
-              strokeWidth={2.1}
-              className={index < hearts
-                ? isOrange ? "fill-[#e8a16d] text-[#e8a16d]" : "fill-[#86b8d1] text-[#86b8d1]"
-                : "text-[#52627a]"}
+              size={13}
+              strokeWidth={2.2}
+              className={index < hearts ? isOrange ? "fill-[#e8a16d] text-[#e8a16d]" : "fill-[#86b8d1] text-[#86b8d1]" : "text-[#52627a]"}
             />
           ))}
         </div>
-        <span className="text-[10px] font-bold text-[#98a8bd]">{hearts} / 5 قلوب</span>
+        <span className="hidden shrink-0 text-[9px] font-bold text-[#8fa1b8] sm:inline sm:text-[10px]">{score.total} إجمالي</span>
       </div>
 
-      {/* علامات البونص السابقة */}
       {bonusCount > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {Array.from({
-            length: bonusCount,
-          }).map((_, index) => (
-            <span
-              key={index}
-              className="rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-black text-amber-400"
-            >
-              +10
-            </span>
-          ))}
+        <div className="mt-1 flex items-center gap-1">
+          <span className="text-[9px] font-black text-amber-300">+10</span>
+          <span className="text-[9px] font-semibold text-[#8797aa]">بونص × {bonusCount}</span>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 
